@@ -5,6 +5,7 @@ import dev.clean.words.games.bee.BeePuzzle
 import dev.clean.words.games.bee.BeeRules
 import dev.clean.words.games.bee.BeeState
 import dev.clean.words.games.wordish.WordishGame
+import dev.clean.words.games.strands.StrandsGame
 import dev.clean.words.games.crossword.CrosswordGame
 import dev.clean.words.games.crossword.CrosswordRules
 import dev.clean.words.generators.crossword.BundledCrosswordBank
@@ -40,7 +41,6 @@ class OfflinePuzzleGenerationTest {
     @Test fun crosswordRuntimePinsAndLegacyDailyArePreserved() {
         assertEquals(BundledCrosswordBank.contentSha256, BundledCrosswordBank.bank.contentSha256)
         val engine = OfflinePuzzleGeneration { error("Crossword must use its bundled original bank offline") }
-        assertTrue(OfflinePuzzleGeneration.isGenerated("crossword"))
         assertTrue(engine.policy("crossword").contains(BundledCrosswordBank.sourceSha256))
         val generated = (engine.generate(request(engine, "crossword")) { false } as GenerationOutcome.Ready).puzzle
         val board = requireNotNull(CrosswordRules.board(generated))
@@ -61,7 +61,6 @@ class OfflinePuzzleGenerationTest {
         assertEquals(BundledConnectionsBank.contentSha256, BundledConnectionsBank.bank.contentSha256)
         assertEquals(BundledConnectionsBank.sourceSha256, BundledConnectionsBank.bank.sourceSha256)
         val engine = OfflinePuzzleGeneration { error("Compiled Connections must not require an asset download/read") }
-        assertTrue(OfflinePuzzleGeneration.isGenerated("connections"))
         assertTrue(engine.policy("connections").contains(BundledConnectionsBank.contentSha256))
         val now = Instant.parse("2026-10-25T12:00:00Z"); val zone = ZoneId.of("UTC")
         val old = AttemptRules.create(Library(), ConnectionsGame, PuzzleMode.DAILY, now, zone)
@@ -93,7 +92,7 @@ class OfflinePuzzleGenerationTest {
 
     @Test fun realAdaptersPinDailyIndependentOfExtrasAndExcludeMeaningfulContent() {
         val e = OfflinePuzzleGeneration(::readAsset)
-        listOf("wordish", "bee", "connections", "crossword").forEach { game ->
+        GameRegistry.games.map { it.id }.forEach { game ->
             val req = request(e, game)
             val daily = (e.generate(req) { false } as GenerationOutcome.Ready).puzzle
             val signatures = mutableSetOf(e.signature(game, daily)!!)
@@ -136,22 +135,26 @@ class OfflinePuzzleGenerationTest {
         broken = false
         assertTrue(e.generate(request(e, "bee")) { false } is GenerationOutcome.Ready)
         e.generate(request(e, "bee")) { false }
-        assertEquals(2, reads)
+        assertEquals(3, reads)
         assertEquals(GenerationOutcome.Cancelled, e.generate(request(e, "bee")) { true })
     }
 
-    @Test fun canonicalBeeSignatureIgnoresLetterOrderAndStarterFlowStaysHonest() {
+    @Test fun canonicalBeeSignatureIgnoresLetterOrder() {
         val e = OfflinePuzzleGeneration(::readAsset)
         assertEquals(BeeGenerator.signature("CENTRAL", 'A'), BeeGenerator.signature("LARTNEC", 'A'))
         assertNotEquals(BeeGenerator.signature("CENTRAL", 'A'), BeeGenerator.signature("LARTNEC", 'E'))
         assertTrue(e.policy("bee").contains(BeeBundledSource.indexSha256))
-        listOf("strands").forEach { id ->
-            assertFalse(OfflinePuzzleGeneration.isGenerated(id))
-            val game = GameRegistry.get(id)
-            repeat(12) { ordinal ->
-                val p = (e.generate(request(e, id, PuzzleMode.EXTRA).copy(starterOrdinal = ordinal)) { false } as GenerationOutcome.Ready).puzzle
-                assertEquals(game.puzzles[ordinal % 10], p); assertFalse(p.data.containsKey("generator"))
-            }
-        }
+    }
+
+    @Test fun generatedStrandedKeepsLegacyDailyAndRejectsUnsupportedGames() {
+        val e = OfflinePuzzleGeneration(::readAsset)
+        val now = Instant.parse("2026-10-25T12:00:00Z")
+        val zone = ZoneId.of("UTC")
+        val old = AttemptRules.create(Library(), StrandsGame, PuzzleMode.DAILY, now, zone)
+        val board = (e.generate(request(e, "strands")) { false } as GenerationOutcome.Ready).puzzle
+        assertEquals(old, AttemptRules.createSnapshot(Library(listOf(old)), StrandsGame, PuzzleMode.DAILY, board, now, zone))
+        assertNotNull(e.signature("strands", old.puzzle))
+        assertEquals(board.data["contentSignature"], e.signature("strands", board))
+        assertTrue(e.generate(request(e, "missing")) { false } is GenerationOutcome.Unavailable)
     }
 }

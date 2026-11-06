@@ -1,0 +1,501 @@
+{
+  "version": "bee-common-wordfreq-editorial-zipf350-v1",
+  "source": {
+    "name": "wordfreq 3.1.1 English large list by Robyn Speer",
+    "releaseUrl": "https://pypi.org/project/wordfreq/3.1.1/",
+    "archiveSha256": "7943098975f25c2a70e1151ee5a62083b14a5f86f6cc5703cc9526f716ceb408",
+    "packedMember": "wordfreq/data/large_en.msgpack.gz",
+    "packedSha256": "dffae8066b78dce0a6667cf5f58e567054f902674667090a7ac8a8a44628b05c",
+    "license": "CC BY-SA 4.0",
+    "indexSha256": "d9dcf290c0c057c0df9277bc1be855771336445991da6f09e60133829ba20143",
+    "supplementSha256": "ef14949d1b720d6360d9d5e064c2199e3b85c07d014cbb8158b797592c0c6119"
+  },
+  "method": "Select exact lowercase single-token matches in the base or supplement AI editorial shortlist with wordfreq Zipf at or above the cutoff. Missing or lower-frequency words are outside the common scoring list.",
+  "zipfCutoff": 3.5,
+  "editorialWords": 3982,
+  "editorialWordsWithFrequency": 3981,
+  "commonFromBase": 2796,
+  "oldQualifiedBoards": 1489,
+  "currentCoverage": {
+    "words": 2962,
+    "boardsWithTen": 1406,
+    "letterSetsWithTen": 278,
+    "min": 7,
+    "median": 18,
+    "max": 57,
+    "belowTen": [
+      {
+        "letters": "ACEHIMN",
+        "center": "A",
+        "common": 8
+      },
+      {
+        "letters": "ACEHIMN",
+        "center": "M",
+        "common": 7
+      },
+      {
+        "letters": "AFGILMN",
+        "center": "N",
+        "common": 9
+      },
+      {
+        "letters": "DFGILNO",
+        "center": "G",
+        "common": 9
+      },
+      {
+        "letters": "DFGILNO",
+        "center": "I",
+        "common": 8
+      },
+      {
+        "letters": "DGHILNO",
+        "center": "G",
+        "common": 9
+      },
+      {
+        "letters": "DGHILNO",
+        "center": "I",
+        "common": 9
+      },
+      {
+        "letters": "CEGIMNO",
+        "center": "M",
+        "common": 8
+      },
+      {
+        "letters": "CEILMOP",
+        "center": "C",
+        "common": 9
+      },
+      {
+        "letters": "CEILMOP",
+        "center": "M",
+        "common": 8
+      },
+      {
+        "letters": "ACEGILR",
+        "center": "I",
+        "common": 8
+      },
+      {
+        "letters": "ACHMNOR",
+        "center": "A",
+        "common": 9
+      },
+      {
+        "letters": "ACHMNOR",
+        "center": "C",
+        "common": 8
+      },
+      {
+        "letters": "ACHMNOR",
+        "center": "M",
+        "common": 9
+      },
+      {
+        "letters": "EGHILNS",
+        "center": "H",
+        "common": 9
+      },
+      {
+        "letters": "AFHINOS",
+        "center": "S",
+        "common": 8
+      },
+      {
+        "letters": "BEGLNOS",
+        "center": "B",
+        "common": 9
+      },
+      {
+        "letters": "ACHINPS",
+        "center": "H",
+        "common": 8
+      },
+      {
+        "letters": "ACHINPS",
+        "center": "I",
+        "common": 9
+      },
+      {
+        "letters": "AEGHNRS",
+        "center": "H",
+        "common": 9
+      },
+      {
+        "letters": "EFGINRS",
+        "center": "F",
+        "common": 8
+      },
+      {
+        "letters": "ACHNORS",
+        "center": "H",
+        "common": 9
+      },
+      {
+        "letters": "ACHNORS",
+        "center": "N",
+        "common": 7
+      },
+      {
+        "letters": "AEKLPRS",
+        "center": "K",
+        "common": 9
+      },
+      {
+        "letters": "DEIKLNT",
+        "center": "K",
+        "common": 9
+      },
+      {
+        "letters": "ABGINOT",
+        "center": "G",
+        "common": 9
+      },
+      {
+        "letters": "EGIMNPT",
+        "center": "M",
+        "common": 9
+      },
+      {
+        "letters": "CEJOPRT",
+        "center": "T",
+        "common": 9
+      },
+      {
+        "letters": "CEHIMST",
+        "center": "H",
+        "common": 9
+      },
+      {
+        "letters": "CEHIMST",
+        "center": "I",
+        "common": 8
+      },
+      {
+        "letters": "ACILPST",
+        "center": "C",
+        "common": 9
+      },
+      {
+        "letters": "AEIMPST",
+        "center": "I",
+        "common": 9
+      },
+      {
+        "letters": "CEKORST",
+        "center": "K",
+        "common": 9
+      },
+      {
+        "letters": "AELMNRU",
+        "center": "U",
+        "common": 8
+      },
+      {
+        "letters": "ACEGORU",
+        "center": "O",
+        "common": 9
+      },
+      {
+        "letters": "DEFNORU",
+        "center": "U",
+        "common": 9
+      },
+      {
+        "letters": "BELMPRU",
+        "center": "M",
+        "common": 7
+      },
+      {
+        "letters": "ABEMNSU",
+        "center": "N",
+        "common": 9
+      },
+      {
+        "letters": "BHILPSU",
+        "center": "H",
+        "common": 8
+      },
+      {
+        "letters": "DGNORSU",
+        "center": "N",
+        "common": 9
+      },
+      {
+        "letters": "DGNORSU",
+        "center": "U",
+        "common": 8
+      },
+      {
+        "letters": "ADEQRSU",
+        "center": "U",
+        "common": 9
+      },
+      {
+        "letters": "EGMORTU",
+        "center": "G",
+        "common": 8
+      },
+      {
+        "letters": "GINORTU",
+        "center": "G",
+        "common": 8
+      },
+      {
+        "letters": "ACEPRTU",
+        "center": "U",
+        "common": 8
+      },
+      {
+        "letters": "FNOPRTU",
+        "center": "N",
+        "common": 9
+      },
+      {
+        "letters": "FNOPRTU",
+        "center": "P",
+        "common": 8
+      },
+      {
+        "letters": "CINOSTU",
+        "center": "S",
+        "common": 8
+      },
+      {
+        "letters": "CINOSTU",
+        "center": "U",
+        "common": 9
+      },
+      {
+        "letters": "CLNOSTU",
+        "center": "N",
+        "common": 9
+      },
+      {
+        "letters": "CLNOSTU",
+        "center": "U",
+        "common": 8
+      },
+      {
+        "letters": "ADNRSTU",
+        "center": "N",
+        "common": 8
+      },
+      {
+        "letters": "ADNRSTU",
+        "center": "R",
+        "common": 8
+      },
+      {
+        "letters": "ADNRSTU",
+        "center": "U",
+        "common": 9
+      },
+      {
+        "letters": "AFLORSV",
+        "center": "A",
+        "common": 9
+      },
+      {
+        "letters": "AFLORSV",
+        "center": "R",
+        "common": 8
+      },
+      {
+        "letters": "ABINRTV",
+        "center": "A",
+        "common": 9
+      },
+      {
+        "letters": "AILRTUV",
+        "center": "R",
+        "common": 9
+      },
+      {
+        "letters": "EIKLNTW",
+        "center": "W",
+        "common": 9
+      },
+      {
+        "letters": "ADORTUW",
+        "center": "T",
+        "common": 9
+      },
+      {
+        "letters": "ABILMOX",
+        "center": "L",
+        "common": 8
+      },
+      {
+        "letters": "ABILMOX",
+        "center": "M",
+        "common": 7
+      },
+      {
+        "letters": "CEHIMNY",
+        "center": "C",
+        "common": 8
+      },
+      {
+        "letters": "CEHIMNY",
+        "center": "E",
+        "common": 9
+      },
+      {
+        "letters": "CEHIMNY",
+        "center": "I",
+        "common": 9
+      },
+      {
+        "letters": "AGILNPY",
+        "center": "P",
+        "common": 9
+      },
+      {
+        "letters": "BDEINRY",
+        "center": "I",
+        "common": 8
+      },
+      {
+        "letters": "BDEINRY",
+        "center": "N",
+        "common": 9
+      },
+      {
+        "letters": "ACMNORY",
+        "center": "A",
+        "common": 9
+      },
+      {
+        "letters": "ACMNORY",
+        "center": "M",
+        "common": 9
+      },
+      {
+        "letters": "ACNORSY",
+        "center": "A",
+        "common": 8
+      },
+      {
+        "letters": "ACNORSY",
+        "center": "C",
+        "common": 9
+      },
+      {
+        "letters": "ACNORSY",
+        "center": "O",
+        "common": 8
+      },
+      {
+        "letters": "ACNORSY",
+        "center": "R",
+        "common": 9
+      },
+      {
+        "letters": "ACNORSY",
+        "center": "S",
+        "common": 8
+      },
+      {
+        "letters": "GINPRSY",
+        "center": "S",
+        "common": 8
+      },
+      {
+        "letters": "ACILPTY",
+        "center": "C",
+        "common": 9
+      },
+      {
+        "letters": "AEMNPTY",
+        "center": "P",
+        "common": 9
+      },
+      {
+        "letters": "ACILRTY",
+        "center": "C",
+        "common": 9
+      },
+      {
+        "letters": "CEIOSTY",
+        "center": "S",
+        "common": 8
+      },
+      {
+        "letters": "CEIOSTY",
+        "center": "T",
+        "common": 9
+      },
+      {
+        "letters": "HLMOSTY",
+        "center": "H",
+        "common": 9
+      },
+      {
+        "letters": "HIORSTY",
+        "center": "H",
+        "common": 9
+      }
+    ]
+  },
+  "thresholds": [
+    {
+      "zipfCutoff": 3,
+      "boardsBelowTen": 1,
+      "words": 3573,
+      "boardsWithTen": 1488,
+      "letterSetsWithTen": 283,
+      "min": 8,
+      "median": 21,
+      "max": 67
+    },
+    {
+      "zipfCutoff": 3.25,
+      "boardsBelowTen": 26,
+      "words": 3303,
+      "boardsWithTen": 1463,
+      "letterSetsWithTen": 281,
+      "min": 8,
+      "median": 19,
+      "max": 66
+    },
+    {
+      "zipfCutoff": 3.5,
+      "boardsBelowTen": 83,
+      "words": 2962,
+      "boardsWithTen": 1406,
+      "letterSetsWithTen": 278,
+      "min": 7,
+      "median": 18,
+      "max": 57
+    },
+    {
+      "zipfCutoff": 3.75,
+      "boardsBelowTen": 219,
+      "words": 2565,
+      "boardsWithTen": 1270,
+      "letterSetsWithTen": 272,
+      "min": 5,
+      "median": 15,
+      "max": 53
+    },
+    {
+      "zipfCutoff": 4,
+      "boardsBelowTen": 393,
+      "words": 2152,
+      "boardsWithTen": 1096,
+      "letterSetsWithTen": 254,
+      "min": 1,
+      "median": 13,
+      "max": 45
+    }
+  ],
+  "asset": {
+    "path": "app/src/main/assets/generation/bee/common-words-v1.txt",
+    "bytes": 18970,
+    "sha256": "90426df803c48e62f952d2231ee15cabfd6379cb5a8f99be8e46cc9f50e80fd8"
+  }
+}

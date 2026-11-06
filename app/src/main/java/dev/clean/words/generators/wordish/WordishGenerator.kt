@@ -7,6 +7,8 @@ import java.security.MessageDigest
 import java.util.Collections
 import java.util.Random
 
+private val answerFormat = Regex("[A-Z]{5}")
+
 enum class WordishProfile(val policyId: String) {
     STANDARD_SINGLE_FIVE("single-five-six-guesses-v1")
 }
@@ -32,11 +34,12 @@ sealed interface WordishGenerationResult {
     data class InvalidInput(val reason: String) : WordishGenerationResult
 }
 
-/** A copied, bounded original answer shortlist. Guess eligibility remains a separate pinned policy. */
+/** A copied, bounded answer shortlist with a separate guess policy. */
 class WordishAnswerSource(
     words: List<String>,
     val version: String,
     val provenance: String,
+    val review: String = "ai-editorial-v1; human-review-pending",
 ) {
     val words: List<String>
     val contentSha256: String
@@ -55,13 +58,14 @@ class WordishGenerator(private val source: WordishAnswerSource = bundledSource()
         const val sourceSha256 = BundledWordishAnswers.sourceSha256
         const val runtimePolicy = "$version|$selectionPolicy|$sourceVersion|$sourceSha256|enable-five-v1|single-five-six-guesses-v1"
         fun answerSignature(answer: String): String {
-            require(answer.matches(Regex("[A-Z]{5}")))
+            require(answerFormat.matches(answer))
             return "wordish:answer:$answer"
         }
         fun bundledSource() = WordishAnswerSource(
             BundledWordishAnswers.words,
             BundledWordishAnswers.version,
-            "Original CLEAN Words AI-editorial shortlist; human review pending; TSV SHA-256 ${BundledWordishAnswers.sourceSha256}",
+            "CLEAN Words answer selection using ENABLE, wordfreq 3.1.1 and WordNet 3.0; review output SHA-256 $sourceSha256",
+            "wordish-review-v1; owner decisions applied; difficulty uncalibrated",
         )
     }
 
@@ -81,7 +85,7 @@ class WordishGenerator(private val source: WordishAnswerSource = bundledSource()
         for (word in source.words) {
             if (isCancelled()) return WordishGenerationResult.Cancelled(inspected)
             inspected++
-            if (!word.matches(Regex("[A-Z]{5}")) || !WordishRules.isAccepted(word) || word == previous)
+            if (!answerFormat.matches(word) || !WordishRules.isAccepted(word) || word == previous)
                 return WordishGenerationResult.InvalidInput("Malformed, duplicate or unaccepted answer at sorted entry $inspected: $word")
             previous = word
             if (answerSignature(word) in request.recentSignatures) { excluded++; continue }
@@ -105,7 +109,7 @@ class WordishGenerator(private val source: WordishAnswerSource = bundledSource()
             "profile" to request.profile.policyId,
             "seed" to request.seed.toString(),
             "answerSignature" to signature,
-            "review" to "ai-editorial-v1; human-review-pending",
+            "review" to source.review,
             "difficulty" to "provisional-uncalibrated",
         )
         val puzzle = PuzzleRecord("wordish-generated-$identity", 1, "tWordle", Collections.unmodifiableMap(data))

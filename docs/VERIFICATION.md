@@ -1,3 +1,30 @@
+## Scores and replayability verification — 2026-11-05
+
+- Offline JVM suite: 189 tests passed. Includes freezing the Bee common-word
+  list, v1–v4 End, preservation of score/goal and terminal state, filtering
+  trend data by policy/play mode, all-five generation and legacy daily priority.
+- Stranded's 20 themes yield 201 distinct answer sets. All 201 dealt before
+  exhaustion. The rolling-100 qualification solved 200 generated layouts through
+  the existing play rules, with no repeats inside that window or search failures.
+- tWordle and Bee preparation `--check` passed. The Bee common list covers at least
+  ten words in 1,406 of the 1,489 existing qualified identities. The remaining
+  83 are ineligible for new common-score boards. Full accepted lists are preserved.
+- Offline debug app and test APK assembly passed. Lint had 0 errors and the one
+  existing target SDK warning. APK includes the pinned Bee list and byte-matching
+  license/notice assets. Signing certificate matches the Crossita debug update.
+- Installed via `adb -s emulator-5556 install -r` from version code 6 with Wi-Fi
+  and data disabled. Existing library bytes matched immediately after update.
+  All 16 instrumented tests passed in 153.524 seconds. Tests cover all five
+  generated flows and recreation, End cancellation/confirmation/reopen, common
+  score freeze and trends, and a failed End write followed by retry that updates
+  both active and recovery copies. No emulator or phone player data was cleared.
+- Visually inspected the recorded Bee score, generated Stranded board, and the
+  common-word trend on the emulator. Captures are in `artifacts/scores-*.png`.
+- Delivered `artifacts/CLEAN-Words-scores-debug.apk` (12,955,555 bytes) matches
+  the tested app APK. SHA-256 `53fde1221fe23f88dce2fa02adb022b2c04a0d392cb9ebf0ba8403a09a9aca64`.
+  Target-phone accessibility, bedtime rollover, and human content/score fairness
+  remain open. A separate clean-device first install was outside this update test.
+
 ## Crossita X1 verification — 2026-10-26
 
 D-028 authorizes larger crossword coding/integration with autonomous assumptions.

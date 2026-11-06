@@ -1,4 +1,18 @@
-# Wordish checks — 2026-10-25
+# Reviewed answer-bank update
+
+The pinned review output supplies 2,406 sorted, unique, accepted spellings for
+`wordish-reviewed-answers-v2`. It incorporates 3,627 owner decisions, including
+the two entries whose difficult label was recorded as an editorial note.
+Every entry has frequency evidence. Usage estimates and editorial decisions still
+need player calibration before they can inform a difficulty selector. The review
+output SHA-256 is
+`5b5d5589013e4fe87372e22de9fe9143946467f53a42d7aee324b9f75ce43732`.
+
+`node tools/generation/wordish/prepare-reviewed-bank.mjs --check` verified the
+compiled answer list against the local review output and the unchanged ENABLE
+source. The measurements below describe the previous 1,387-answer bank.
+
+## Wordish checks — 2026-10-25
 
 Command (Android Studio bundled JBR; existing approved Gradle cache):
 

@@ -1,3 +1,9 @@
+Scores and replayability (2026-11-05, D-029): ship one tested update with Bee
+End and common-word scoring, local score trends, the staged tWordle bank, and
+Stranded generation. Integrate through the existing save lane with both recovery
+copies updated before a reveal. Review the new content and controls on the target
+phone. Use those notes to order the remaining content and difficulty work in TODO.
+
 X1 closure:182 JVM tests, 300-seed qualification,offline builds/lint and Android 15/15
 pass; code 6 update APK and both keyboard screenshots verified. Human review pending.
 See CONTINUE/VERIFICATION for exact artifact and next action.

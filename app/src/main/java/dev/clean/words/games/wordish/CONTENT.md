@@ -1,16 +1,13 @@
 # Wordish content and provenance
 
-## G1 generated starts — 2026-10-25
+## Reviewed answer bank
 
-New starts use generators/wordish/WordishGenerator and 1,387 original AI editorial
-answers in assets/generation/wordish/answers.tsv. Human/frequency review count 0;
-difficulty provisional. Spelling/inflection/names/sensitive-content policy is in
-that asset folder's policy.json. tools/generation/wordish/prepare-bank.mjs --check
-reproduces the bank and transparent rejection report. No proprietary answer
-sequence was copied. ENABLE acceptance remains exactly enable-five-v1. The ten
-starter records below and every saved snapshot remain valid/unchanged. API/checks:
-generators/wordish/README.md, INTEGRATION.md and REPORT.md. Finite bank, no unlimited
-novelty claim. App credits preserve ENABLE notice and disclose editorial limits.
+New starts use the 2,406-answer `wordish-reviewed-answers-v2` bank. It incorporates
+owner review decisions, wordfreq 3.1.1 usage evidence and WordNet 3.0 lexical
+evidence. The standard game keeps six guesses and uses `enable-five-v1` guess
+eligibility. Old starts use their saved answers. See the generator README and
+integration notes for reproducibility and attribution. Player difficulty remains
+uncalibrated.
 
 Ten original answer selections: APPLE, CRANE, PLANT, BRICK, SHORE, LIGHT, MUSIC,
 DREAM, FLUTE, GHOST. Selected for CLEAN Words on 2026-10-25 as familiar words;
@@ -36,5 +33,5 @@ guess is not endorsement or eligibility as a future answer. This is a finite
 starter answer bank, not unlimited unique content. Repeats and archive/daily
 identity are managed by the parent app, not this module.
 
-No third-party corpus review or device fairness acceptance is claimed here.
-Preserve dictionary versions and existing puzzle snapshots when upgrading content.
+Device fairness acceptance is pending. Preserve dictionary versions and existing
+puzzle snapshots when upgrading content.

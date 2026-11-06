@@ -37,6 +37,7 @@ class AppSession(directory: File, readAsset: (String) -> String) : ViewModel() {
     private var revision = 0L
     private var cleared = false
     private var cleanupStartSave = false
+    private var keepEndInRecovery = false
     var saving by mutableStateOf(false)
         private set
     var library by mutableStateOf(Library())
@@ -74,8 +75,10 @@ class AppSession(directory: File, readAsset: (String) -> String) : ViewModel() {
     private fun enqueue(next: Library, retry: Boolean = false) {
         val version = ++revision
         saving = true
-        writer.submit(version, next, retry, retainOnlySnapshot = retry && cleanupStartSave, onSaved = { savedVersion ->
-            if (savedVersion == revision) { saving = false; pendingSave = false; error = null; cleanupStartSave = false }
+        writer.submit(version, next, retry, retainOnlySnapshot = keepEndInRecovery || (retry && cleanupStartSave), onSaved = { savedVersion ->
+            if (savedVersion == revision) {
+                saving = false; pendingSave = false; error = null; cleanupStartSave = false; keepEndInRecovery = false
+            }
         }, onFailed = { failure ->
             saving = false; pendingSave = true
             error = "Latest changes are not saved: ${failure.message}. Keep the app open and retry. Previous files are preserved."
@@ -121,8 +124,7 @@ class AppSession(directory: File, readAsset: (String) -> String) : ViewModel() {
             else GenerationSeeds.extra(game.id, policy, id)
         val recent = if (mode == PuzzleMode.DAILY) emptySet() else library.attempts.asReversed()
             .filter { it.gameId == game.id }.take(100).mapNotNull { engine.signature(game.id, it.puzzle) }.toSet()
-        val request = GenerationRequest(game.id, mode, date, seed, id, policy, recent,
-            library.attempts.count { it.gameId == game.id && it.mode == PuzzleMode.EXTRA })
+        val request = GenerationRequest(game.id, mode, date, seed, id, policy, recent)
         lastLaunch = game.id to mode
         val ticket = Start(request)
         start = ticket
@@ -173,6 +175,9 @@ class AppSession(directory: File, readAsset: (String) -> String) : ViewModel() {
             notice = "This edit could not be saved: ${it.message}. Previous inputs and results are preserved."
             return
         }
+        if (next == old) return
+        // Answers can be shown only after recovery would also reopen the finished attempt.
+        if (game.id == "bee" && old.state["ended"] != "true" && next.state["ended"] == "true") keepEndInRecovery = true
         commit(AttemptRules.upsert(library, next))
     }
 }

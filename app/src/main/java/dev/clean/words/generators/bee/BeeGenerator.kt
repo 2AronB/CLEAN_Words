@@ -118,6 +118,7 @@ class BeeGenerator(private val vocabulary: BeeVocabulary) {
         const val selectionPolicy = BeeBundledSource.selectionPolicy
         const val openingVersion = "bee-seven-opening-selector-v1"
         const val openingProfileVersion = "bee-opening-quality-v1"
+        const val commonOpeningVersion = "bee-seven-common-opening-v1"
         fun signature(letters: String, center: Char): String {
             require(letters.length == 7 && letters.toSet().size == 7 && letters.all { it in 'A'..'Z' } && center in letters)
             return "bee:letters:${letters.toList().sorted().joinToString("")}:center:$center"
@@ -126,17 +127,22 @@ class BeeGenerator(private val vocabulary: BeeVocabulary) {
 
     /** No IO. Bounded shuffled candidate selection; every accepted word is frozen on success. */
     fun generate(request: BeeRequest, isCancelled: () -> Boolean = { false }): BeeGenerationResult =
-        generateWithPolicy(request, null, isCancelled)
+        generateWithPolicy(request, null, null, isCancelled)
 
     /** Explicit opt-in only. Production must supply the owner's versioned quality decision. */
     fun generateOpening(request: BeeRequest, quality: BeeOpeningQuality?,
         isCancelled: () -> Boolean = { false }): BeeGenerationResult {
         if (isCancelled()) return BeeGenerationResult.Cancelled(0)
         if (quality == null) return BeeGenerationResult.InvalidInput("Opening quality threshold awaits owner approval")
-        return generateWithPolicy(request, quality, isCancelled)
+        return generateWithPolicy(request, quality, null, isCancelled)
     }
 
+    fun generateCommonOpening(request: BeeRequest, commonWords: Set<String>,
+        isCancelled: () -> Boolean = { false }): BeeGenerationResult =
+        generateWithPolicy(request, null, commonWords, isCancelled)
+
     private fun generateWithPolicy(request: BeeRequest, quality: BeeOpeningQuality?,
+        commonWords: Set<String>?,
         isCancelled: () -> Boolean): BeeGenerationResult {
         if (isCancelled()) return BeeGenerationResult.Cancelled(0)
         val p = request.profile
@@ -177,6 +183,7 @@ class BeeGenerator(private val vocabulary: BeeVocabulary) {
                 subset = (subset - 1) and mask
             }
             val familiar = accepted.intersect(vocabulary.familiarWords)
+            val common = commonWords?.let { accepted.intersect(it) }
             val pangrams = accepted.filter { beeMask(it) == mask }
             val board = BeePuzzle(letters, center, familiar, accepted, vocabulary.dictionaryVersion, BeePuzzle.WORD_COUNT_SCORING)
             val failed = buildList {
@@ -185,6 +192,7 @@ class BeeGenerator(private val vocabulary: BeeVocabulary) {
                 if (familiar.map { it.length }.distinct().size < p.minFamiliarLengthBuckets) add("familiar-length-mix")
                 if (p.requireFamiliarFour && familiar.none { it.length == 4 }) add("no-familiar-four")
                 if (pangrams.none { it in familiar }) add("no-familiar-pangram")
+                if (common != null && common.size < BeeOpening.LENGTH) add("too-few-common-words")
                 if (quality != null) {
                     if (accepted.size < BeeOpening.LENGTH || familiar.size < BeeOpening.LENGTH) add("opening-too-few-words")
                     if (BeeOpening.benchmark(board, familiar).toLong() * 1000 <
@@ -197,11 +205,23 @@ class BeeGenerator(private val vocabulary: BeeVocabulary) {
             }
             val profileSnapshot = listOf(p.id, p.minFamiliarWords, p.minAcceptedWords, p.maxAcceptedWords,
                 p.minFamiliarLengthBuckets, p.requireFamiliarFour, p.maxCandidateAttempts).joinToString("|")
-            val selectedVersion = if (quality == null) version else openingVersion
-            val selectedProfile = if (quality == null) p.id else "${p.id}:$openingProfileVersion"
-            val selectedThresholds = if (quality == null) profileSnapshot else listOf(profileSnapshot, openingProfileVersion,
-                BeeOpening.SCORING, BeeOpening.BENCHMARK_POLICY, quality.minimumRatioPermille, quality.approvalVersion,
-                vocabulary.familiarityEvidence).joinToString("|")
+            val selectedVersion = when {
+                common != null -> commonOpeningVersion
+                quality != null -> openingVersion
+                else -> version
+            }
+            val selectedProfile = when {
+                common != null -> "${p.id}:$commonOpeningVersion"
+                quality != null -> "${p.id}:$openingProfileVersion"
+                else -> p.id
+            }
+            val selectedThresholds = when {
+                common != null -> listOf(profileSnapshot, BeeOpening.COMMON_SCORING, BeeOpening.BENCHMARK_POLICY,
+                    BeeCommonWords.version, BeeCommonWords.sha256, BeeOpening.LENGTH).joinToString("|")
+                quality != null -> listOf(profileSnapshot, openingProfileVersion, BeeOpening.SCORING, BeeOpening.BENCHMARK_POLICY,
+                    quality.minimumRatioPermille, quality.approvalVersion, vocabulary.familiarityEvidence).joinToString("|")
+                else -> profileSnapshot
+            }
             val identity = beeSha256(listOf(selectedVersion, selectionPolicy, vocabulary.sourceHash, vocabulary.dictionaryVersion,
                 vocabulary.familiarityVersion, selectedThresholds, request.seed, signature).joinToString("|"))
             val snapshot = board.snapshot("bee-generated-$identity")
@@ -218,11 +238,15 @@ class BeeGenerator(private val vocabulary: BeeVocabulary) {
                 "origin" to "Public-domain ENABLE by Alan Beale with M. Cooper/contributors; original CLEAN Words AI editorial familiarity shortlist; see bundled notice and generation/bee/policy.json",
             )
             check(BeeRules.validate(board).isEmpty())
-            val frozen = if (quality == null) snapshot.copy(data = Collections.unmodifiableMap(data))
-                else BeeOpening.freeze(board, data.filterKeys { it !in snapshot.data || it == "wordTarget" }, quality)
-                    .snapshot(snapshot.id).let { it.copy(data = Collections.unmodifiableMap(it.data)) }
+            val pins = data.filterKeys { it !in snapshot.data }
+            val record = when {
+                common != null -> BeeOpening.freezeCommon(board, pins + mapOf("commonVersion" to BeeCommonWords.version,
+                    "commonSha256" to BeeCommonWords.sha256), common).snapshot(snapshot.id)
+                quality != null -> BeeOpening.freeze(board, pins, quality).snapshot(snapshot.id)
+                else -> snapshot.copy(data = data)
+            }
             if (isCancelled()) return BeeGenerationResult.Cancelled(inspected)
-            return BeeGenerationResult.Success(frozen, signature, diagnostics())
+            return BeeGenerationResult.Success(record.copy(data = Collections.unmodifiableMap(record.data)), signature, diagnostics())
         }
         return BeeGenerationResult.Exhausted(diagnostics())
     }

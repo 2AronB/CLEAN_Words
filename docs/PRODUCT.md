@@ -1,3 +1,22 @@
+## Scores and replayability update — 2026-11-05
+
+- Speling Bee offers **End puzzle**. Confirmation closes the puzzle and shows all
+  remaining words by length once the local save succeeds. The player can reopen
+  the reveal from history. Ending short of the goal records an unfinished goal.
+  Ending after the goal keeps its original achievement date. A first-ten score
+  is recorded only when all ten scoring words were submitted before ending.
+- New Bee puzzles score the first ten distinct common words as a percentage of
+  the best ten common words' points on that board. The common list intersects
+  editorial candidates with wordfreq 3.1.1 English Zipf ≥3.50. Each board requires
+  ten qualifying words. Every accepted word still earns points and advances the
+  independent goal. Existing saves retain their original dictionaries and scores.
+- Scores & trends shows local started/solved counts and up to ten recent values
+  for each game. Daily and additional play are separate. Bee's trend includes
+  recorded common-word scores. Crossita labels use of Check.
+- New tWordle puzzles draw from the 2,406-answer reviewed selection with the same
+  accepted guesses. Stranded generates full-cover layouts from a finite pilot of
+  20 original themes and 201 answer sets. Both preserve started snapshots.
+
 ## Crossita generation X1 — implemented 2026-10-26
 
 Owner requests a larger, more involved crossword and authorizes implementation

@@ -1,7 +1,7 @@
 # CLEAN Words
 
-An offline Android word-game suite. F1 adds initial-playtest input/visual fixes to
-the ten-starter-puzzles-per-game baseline; it is not the completed MVP or a release.
+An offline Android word-game suite with five games, daily and additional puzzles,
+local history, and per-game scores and trends.
 
 ## Run
 
@@ -32,17 +32,15 @@ connected. Actual checks/results: [VERIFICATION](docs/VERIFICATION.md).
 
 ## What is included
 
-Wordish, Connektions, Spelling Meh, Strand-ish and Minuscule Crossword each have
-ten distinct starter records, rules, help and local saved progress. Daily puzzles
-change at 6 a.m. local phone time; old started puzzles remain in a calendar and
-additional attempts are independent. Starter content repeats after cycling the
-small pool; difficulty has not been calibrated and variants are not implemented.
+tWordle, Connektions, Speling Bee, Stranded and Crossita generate puzzles on the
+device from finite content banks. Dailies change at 6 a.m. local phone time. Started
+dailies remain in the calendar and additional attempts have their own history.
 
-New Bee puzzles give every valid word equal progress toward a visible word-count
-goal and show per-length found/total bars. Old saved puzzles keep their original
-score policy. A real honeycomb replaces the old rows of letter buttons.
-Crossword Check records assistance. Personal history preserves original puzzle
-snapshots. There is no streak system, export/import or promised device-loss backup.
+Speling Bee scores the first ten common words against the best ten common words
+on the board. Every valid word helps reach the separate goal. End puzzle saves
+the result and reveals the remaining words. Scores & trends shows each game's
+recent results with daily and additional play in separate views. Personal history
+preserves the original puzzle snapshots and rules. Recovery is local to the app.
 
 ## Content and contributions
 
@@ -54,10 +52,12 @@ Offline credits identify its use. See each game's `CONTENT.md` for transformatio
 authorship and quality limits. Do not assume a license for third-party content
 merely because it is downloadable or its surrounding code is open source.
 
-Run `node tools/prepare-wordish-dictionary.mjs` and
-`node tools/prepare-bee-content.mjs` to reproduce the derived vocabulary/content.
-Strands' original board authoring helper is in its game folder. Do not overwrite
-existing distributed puzzle revisions or silently rejudge saved results.
+Wordfreq and WordNet contributed evidence for the new tWordle selection and Bee
+common-word scoring. Bundled notices and licenses are under
+`app/src/main/assets/credits/`. Preparation and verification are documented with
+the [tWordle bank](app/src/main/java/dev/clean/words/generators/wordish/README.md),
+[Bee common words](app/src/main/java/dev/clean/words/generators/bee/COMMON-WORDS.md),
+and [Stranded pilot](app/src/main/java/dev/clean/words/generators/strands/REPORT.md).
 
 Start future work at [CONTINUE](docs/CONTINUE.md), [CONTRACT](docs/CONTRACT.md),
 [TODO](docs/TODO.md) and [FUTURE-DEVELOPMENT](docs/FUTURE-DEVELOPMENT.md). Agent

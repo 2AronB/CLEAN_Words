@@ -63,14 +63,23 @@ object AttemptRules {
             AttemptPresentation.inspect(attempt.copy(state = state)).errors.isEmpty()) {
             "Saved Bee opening needs recovery; original state and result were preserved"
         }
-        if (attempt.gameId == "bee" && attempt.puzzle.data["scoringVersion"] == BeeOpening.SCORING) {
+        if (attempt.gameId == "bee") {
             val before = BeeState.from(attempt.state)
             val after = BeeState.from(state)
-            val oldOrder = before.acceptedOrder.orEmpty()
-            require(after.acceptedOrder.orEmpty().take(oldOrder.size) == oldOrder &&
-                after.acceptedOrder.orEmpty().size >= oldOrder.size && after.editRevision >= before.editRevision &&
-                (before.editRevision == 0L || after.editRevision > before.editRevision || after == before)) {
-                "Stale or conflicting Bee edit; accepted words and recorded opening were preserved"
+            if (before.ended) {
+                require(before == after) { "This Bee puzzle has already ended" }
+                return attempt
+            }
+            if (after.ended) require(before.found == after.found && before.acceptedOrder.orEmpty() == after.acceptedOrder.orEmpty()) {
+                "Bee can only reveal answers after saving the current words"
+            }
+            if (attempt.puzzle.data["scoringVersion"] in setOf(BeeOpening.SCORING, BeeOpening.COMMON_SCORING)) {
+                val oldOrder = before.acceptedOrder.orEmpty()
+                require(after.acceptedOrder.orEmpty().take(oldOrder.size) == oldOrder &&
+                    after.editRevision >= before.editRevision &&
+                    (before.editRevision == 0L || after.editRevision > before.editRevision || after == before)) {
+                    "Stale or conflicting Bee edit; accepted words and recorded opening were preserved"
+                }
             }
         }
         val result = game.result(attempt.puzzle, state)

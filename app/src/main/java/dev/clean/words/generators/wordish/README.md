@@ -1,4 +1,4 @@
-# Wordish seeded generation v1
+# tWordle seeded generation
 
 `WordishGenerator().generate(WordishRequest(seed, profile, recentSignatures),
 isCancelled)` is pure bounded CPU work. Run it on the generation worker. Success
@@ -7,7 +7,7 @@ InvalidInput are explicit. The standard profile is one five-letter answer/six
 valid guesses. There is no shared-guess six-board variant in this implementation.
 
 Sorted reservoir selection uses java.util.Random with the supplied Long seed,
-with at most 20,000 bank entries (1,387 bundled). Every eligible answer is in the
+with at most 20,000 bank entries (2,406 bundled). Every eligible answer is in the
 unchanged `enable-five-v1` accepted-guess policy. Unknown policies, malformed or
 duplicate entries fail instead of silently weakening answer eligibility.
 `wordish:answer:APPLE` is the meaningful signature, independent of seed, ID or
@@ -20,17 +20,16 @@ expands acceptance; a new bank cannot change historical answers or six-guess rul
 
 ## Source and quality
 
-Original AI editorial shortlist, authored 2026-10-25; 1,387 AI-selected entries,
-zero human-reviewed and zero with measured frequency evidence. All difficulty is
-provisional. This is an initial everyday-word shortlist, not a frequency ranking.
-Spelling, inflection, names and sensitive-content policy are in
-`assets/generation/wordish/policy.json`. Rejections and exact input hashes are in
-`tools/generation/wordish/validation-report.json`; 64 draft occurrences rejected.
-No proprietary puzzle sequence or new external answer corpus was used.
+The `wordish-reviewed-answers-v2` bank incorporates the owner's 3,627 decisions
+and the staged review recommendations for rows left blank. ENABLE provides
+eligibility, wordfreq 3.1.1 provides usage evidence and WordNet 3.0 provides
+lexical evidence. The compiled bank holds spellings only. The app provides
+source credits and licenses offline. Difficulty still needs player calibration.
 
-ENABLE is the existing public-domain guess validator, not evidence of answer
-familiarity. Preserve `assets/dictionaries/ENABLE-NOTICE.txt` and app credits.
-Pipeline: `node tools/generation/wordish/prepare-bank.mjs --check`.
+With the local review handoff present, run
+`node tools/generation/wordish/prepare-reviewed-bank.mjs --check` to verify the
+pinned review output and the compiled spelling list. The earlier 1,387-answer
+source remains reproducible with `node tools/generation/wordish/prepare-bank.mjs --check`.
 
 ## Next bounded work
 

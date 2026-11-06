@@ -1,3 +1,21 @@
+## Scores and replayability extension — 2026-11-05
+
+Bee `bee-common-opening10-v4` snapshots freeze accepted, goal and common word
+sets separately, plus the best-ten benchmark and common-list version/hash. The
+append-only state still stores all accepted submissions in order. The v4 opening
+filters that order to the first ten common words. v3 still uses the first ten
+accepted words. `ended=true` in the state map is terminal for every Bee revision.
+End preserves accepted order and any achieved result, clears the draft, blocks
+further edits and removes the puzzle from unfinished resume. The save lane writes
+the ended snapshot to active and last-good copies before enabling the reveal.
+No file format bump. The stats page derives its values from existing snapshots.
+
+Stranded uses the same daily seed and extra exclusion/save lane as the other games.
+Its semantic identity sorts the answers, so layout and route changes do not count
+as new content. Old starters are still valid snapshots. New boards include theme,
+grid, exact paths, and source and policy pins. tWordle's revised selection changes
+future content pins. The `enable-five-v1` guess policy remains valid for old saves.
+
 ## Crossita X1 extension — 2026-10-26
 
 Primary owns live crossword rules/UI/core adapter. Generator/content agent owns

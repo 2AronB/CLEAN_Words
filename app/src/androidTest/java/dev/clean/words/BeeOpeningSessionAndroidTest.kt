@@ -91,11 +91,9 @@ class BeeOpeningSessionAndroidTest {
             ui { s.open(BeeGame, PuzzleMode.DAILY) }
             val dailyId = waitStarted(s)
             daily = snapshot(s).attempts.single { it.id == dailyId }
-            assertEquals(BeeOpening.SCORING, daily.puzzle.data["scoringVersion"])
-            assertEquals("0", daily.puzzle.data["minimumFamiliarRatioPermille"])
-            assertEquals(OfflinePuzzleGeneration.beeOpeningApproval, daily.puzzle.data["qualityApprovalVersion"])
+            assertEquals(BeeOpening.COMMON_SCORING, daily.puzzle.data["scoringVersion"])
             val board = BeePuzzle.from(daily.puzzle)
-            val order = board.validWords.sortedDescending().take(11)
+            val order = board.commonWords.sortedDescending().take(10) + (board.validWords - board.commonWords).first()
             order.take(10).forEach { submit(s, dailyId, it) }
             waitSaved(s)
             val opening = AttemptPresentation.inspect(snapshot(s).attempts.single { it.id == dailyId }).opening!!
@@ -107,7 +105,7 @@ class BeeOpeningSessionAndroidTest {
             ui { s.open(BeeGame, PuzzleMode.EXTRA) }
             val extraId = waitStarted(s)
             val extra = snapshot(s).attempts.single { it.id == extraId }
-            assertEquals(BeeOpening.SCORING, extra.puzzle.data["scoringVersion"])
+            assertEquals(BeeOpening.COMMON_SCORING, extra.puzzle.data["scoringVersion"])
             assertNotEquals(daily.puzzle.data["contentSignature"], extra.puzzle.data["contentSignature"])
             saved = snapshot(s)
             assertEquals(saved, disk.load().library)
@@ -234,5 +232,27 @@ class BeeOpeningSessionAndroidTest {
             assertEquals(malformed.state, snapshot(restored).attempts.single().state)
             assertEquals(valid.result, snapshot(restored).attempts.single().result)
         } finally { ui { nextOwner.clear() } }
+    }
+
+    @Test fun failedEndRetainsThePriorFilesUntilRetryAndThenUpdatesBothCopies() {
+        val folder = directory(); val disk = AtomicLibraryStore(folder)
+        val board = fixtureBoard()
+        val initial = fixtureAttempt(board)
+        disk.save(Library(listOf(initial)))
+        val collision = File(folder, "attempts.pending.cw")
+        assertTrue(collision.mkdir())
+        val (s, owner) = session(folder, ::noSource)
+        try {
+            ui { s.change(initial.id, BeeRules.end(board, BeeState()).toMap(), BeeGame) }
+            eventually("failed end save") { var failed = false; ui { failed = s.pendingSave }; failed }
+            assertEquals(Library(listOf(initial)), disk.load().library)
+            assertTrue(AttemptPresentation.inspect(snapshot(s).attempts.single()).ended)
+            assertTrue(collision.delete())
+            ui { s.retrySave() }; waitSaved(s)
+            val ended = snapshot(s)
+            assertEquals(PlayStatus.FAILED, ended.attempts.single().result.status)
+            assertEquals(ended, disk.load().library)
+            assertEquals(ended, LibraryCodec.decode(File(folder, "attempts.previous.cw").readBytes()))
+        } finally { ui { owner.clear() } }
     }
 }

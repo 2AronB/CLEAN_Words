@@ -137,10 +137,10 @@ class OfflineIntegrationTest {
         }
     }
 
-    @Test fun allFourGeneratedGamesStartThroughUiAndResumeTheirFrozenContent() {
+    @Test fun allFiveGeneratedGamesStartThroughUiAndResumeTheirFrozenContent() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             eventually("home") { has("A little word time.") }
-            listOf(WordishGame, BeeGame, ConnectionsGame, CrosswordGame).forEach { game ->
+            GameRegistry.games.forEach { game ->
                 click(game.title)
                 eventually("hub") { has("Stay a little longer") }
                 val dailyLabel = when {
@@ -149,7 +149,7 @@ class OfflineIntegrationTest {
                     else -> "View today's result"
                 }
                 click(dailyLabel)
-                eventually("daily board") { has(when(game.id) {"wordish" -> "correct place"; "bee" -> "Center letter:"; "crossword" -> "Tap a square or clue"; else -> "Mistakes remaining"}) }
+                eventually("daily board") { has(when(game.id) {"wordish" -> "correct place"; "bee" -> "Center letter:"; "crossword" -> "Tap a square or clue"; "strands" -> "theme words"; else -> "Mistakes remaining"}) }
                 instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                 eventually("daily hub") { has("Another puzzle") }
                 click("Another puzzle")
@@ -182,6 +182,19 @@ class OfflineIntegrationTest {
                         val state = disk.load().library!!.attempts.first { it.id == attempt.id }.state
                         CrosswordRules.cells(board, state) == CrosswordRules.cells(board, expected) &&
                             CrosswordInput.selected(board, state) == CrosswordInput.selected(board, expected)
+                    }
+                } else if (game.id == "strands") {
+                    val board = StrandsPuzzle.from(attempt.puzzle)
+                    val first = board.answers.first()
+                    first.path.forEachIndexed { index, cell ->
+                        click("Row ${cell / board.columns + 1}, column ${cell % board.columns + 1}, letter ${board.letters[cell]}")
+                        eventually("selected route cell ${index + 1}") {
+                            StrandsState.from(disk.load().library!!.attempts.first { it.id == attempt.id }.state).selected == first.path.take(index + 1)
+                        }
+                    }
+                    click("Enter", exact = true)
+                    eventually("generated theme word accepted and saved") {
+                        StrandsState.from(disk.load().library!!.attempts.first { it.id == attempt.id }.state).found.singleOrNull()?.word == first.word
                     }
                 } else {
                     val groups = ConnectionsRules.groups(attempt.puzzle)
@@ -247,11 +260,11 @@ class OfflineIntegrationTest {
             click("Speling Bee")
             eventually("Bee hub") { has("Stay a little longer") }
             click("Another puzzle")
-            eventually("active opening") { has("Opening 0/10") }
+            eventually("active common opening") { has("Common opening 0/10") }
             val disk = AtomicLibraryStore(File(context.filesDir, "play-library"))
             val attempt = disk.load().library!!.attempts.last { it.gameId == "bee" && it.mode == PuzzleMode.EXTRA }
             val board = BeePuzzle.from(attempt.puzzle)
-            assertTrue(board.opening); assertEquals("0", attempt.puzzle.data["minimumFamiliarRatioPermille"])
+            assertTrue(board.commonOpening)
             fun saved() = disk.load().library!!.attempts.first { it.id == attempt.id }
             fun submit(word: String, expectedCount: Int) {
                 enterBeeText(word)
@@ -262,26 +275,30 @@ class OfflineIntegrationTest {
                     state.acceptedOrder.orEmpty().size == expectedCount && (state.entry.isEmpty() || state.message.isNotEmpty())
                 }
             }
-            val ten = BeeOpening.bestTen(board)
+            val ten = BeeOpening.bestTen(board, board.commonWords)
+            val uncommon = (board.validWords - board.commonWords).first()
             submit("ZZZZ", 0)
-            submit(ten.first(), 1)
-            submit(ten.first(), 1) // duplicate spends no additional opening slot
-            ten.drop(1).take(7).forEachIndexed { index, word -> submit(word, index + 2) }
-            assertEquals(ten.take(8), BeeState.from(saved().state).acceptedOrder)
+            submit(uncommon, 1)
+            assertEquals(0, AttemptPresentation.inspect(saved()).opening!!.words.size)
+            submit(ten.first(), 2)
+            submit(ten.first(), 2) // duplicate spends no additional opening slot
+            ten.drop(1).take(7).forEachIndexed { index, word -> submit(word, index + 3) }
+            assertEquals(listOf(uncommon) + ten.take(8), BeeState.from(saved().state).acceptedOrder)
             scenario.recreate()
-            eventually("restored eight-word opening") { has("Opening 8/10") }
-            ten.drop(8).forEachIndexed { index, word -> submit(word, index + 9) }
+            eventually("restored eight-word opening") { has("Common opening 8/10") }
+            ten.drop(8).forEachIndexed { index, word -> submit(word, index + 10) }
             val recorded = requireNotNull(AttemptPresentation.inspect(saved()).opening)
             assertTrue(recorded.recorded); assertEquals("100.00", recorded.percent.toPlainString())
-            val more = board.validWords.filter { it !in ten }.sorted().take(2)
-            more.forEachIndexed { index, word -> submit(word, index + 11) }
+            val more = board.validWords.filter { it !in ten && it != uncommon }.sorted().take(2)
+            more.forEachIndexed { index, word -> submit(word, index + 12) }
             val explored = saved()
             val after = requireNotNull(AttemptPresentation.inspect(explored).opening)
             assertEquals(recorded.words, after.words); assertEquals(recorded.percent, after.percent)
             assertTrue(after.allWordPoints > recorded.allWordPoints)
-            assertEquals(ten + more, BeeState.from(explored.state).acceptedOrder)
+            val order = listOf(uncommon) + ten + more
+            assertEquals(order, BeeState.from(explored.state).acceptedOrder)
             scenario.recreate()
-            eventually("restored recorded opening") { has("Recorded opening: 100.00%") }
+            eventually("restored recorded opening") { has("Common opening: 100.00%") }
             instrumentation.uiAutomation.takeScreenshot()?.let { screenshot ->
                 java.io.FileOutputStream(File(context.cacheDir, "bee-opening-recorded.png")).use {
                     assertTrue(screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
@@ -291,11 +308,32 @@ class OfflineIntegrationTest {
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             eventually("hub") { has("Another puzzle") }
             click("Additional-play history")
-            eventually("recorded opening in history") { has("Opening score: 100.00% · recorded") }
-            click("Opening score: 100.00% · recorded", exact = true)
-            eventually("same opening reopened") { has("Recorded opening: 100.00%") }
+            eventually("recorded opening in history") { has("Common-word score: 100.00% · recorded") }
+            click("Common-word score: 100.00% · recorded", exact = true)
+            eventually("same opening reopened") { has("Common opening: 100.00%") }
             assertEquals(explored.puzzle, saved().puzzle)
-            assertEquals(ten + more, BeeState.from(saved().state).acceptedOrder)
+            assertEquals(order, BeeState.from(saved().state).acceptedOrder)
+
+            click("End puzzle", exact = true)
+            click("Keep playing", exact = true)
+            assertFalse(BeeState.from(saved().state).ended)
+            click("End puzzle", exact = true)
+            click("End and show words", exact = true)
+            eventually("remaining words revealed after disk save") { BeeState.from(saved().state).ended && has("Remaining words") }
+            assertFalse(has("Enter word"))
+            val ended = saved()
+            assertEquals(order, BeeState.from(ended.state).acceptedOrder)
+            assertEquals(recorded.percent, AttemptPresentation.inspect(ended).opening!!.percent)
+            scenario.recreate()
+            eventually("remaining words after recreation") { has("Remaining words") }
+            assertEquals(ended, saved())
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            eventually("returned to extra history") { has("Additional play") }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            eventually("returned to Bee hub") { has("Another puzzle") }
+            click("Scores & trends", exact = true)
+            click("Additional play", exact = true)
+            eventually("recorded common score in trends") { has("Common-word scores") && has("100%", exact = true) }
         }
     }
 

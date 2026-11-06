@@ -1,5 +1,19 @@
 # Agent work queue
 
+## After the scores and replayability update
+
+- [ ] On the target phone, review the new Bee score and reveal alongside the
+  Stranded themes, score charts and existing play flows. See MANUAL-ACCEPTANCE.
+- [ ] Record everyday Bee words that missed the common cutoff and surprising
+  words that qualified. Assess a frozen review batch before adjusting thresholds.
+- [ ] Expand Connektions categories and decoys after ambiguity playtesting.
+  Refine repeated Crossita short fills and weak clues from reported boards.
+- [ ] Playtest tWordle's provisional difficulty bands for additional play. Decide
+  selector levels and daily policy before adding the selector or new variants.
+- [ ] Decide whether to build export/restore and durable cancellation recovery.
+  Current recovery is app-local. Keep older APKs and source inputs while they
+  are needed for update regression checks and reproducibility.
+
 ## Connections slice checkpoints — 2026-10-26
 
 - [x] Slice 1: inspect staging/live snapshot shape; 20 original category inputs,

@@ -56,11 +56,11 @@ object StrandsGame : GameModule {
 
     @Composable
     override fun Play(puzzle: PuzzleRecord, state: Map<String, String>, enabled: Boolean, onChange: (Map<String, String>) -> Unit) {
-        val board = StrandsPuzzle.from(puzzle)
+        val board = remember(puzzle) { StrandsPuzzle.from(puzzle) }
         val progress = StrandsState.from(state)
         val outcome = StrandsRules.result(board, progress)
         val canPlay = enabled && outcome.status != PlayStatus.COMPLETED
-        val contentErrors = StrandsRules.validate(board)
+        val contentErrors = remember(board) { StrandsRules.validate(board) }
         if (contentErrors.isNotEmpty()) {
             Text("This saved board cannot be played: ${contentErrors.joinToString()}. Your progress has not been erased.")
             return
@@ -87,6 +87,9 @@ object StrandsGame : GameModule {
                 progress.found.forEach { answer ->
                     Text(if (answer.word == board.spangram) "★ ${answer.word} · spanning answer" else "✓ ${answer.word}")
                 }
+            }
+            if (outcome.status == PlayStatus.COMPLETED) puzzle.data["themeExplanation"]?.let { explanation ->
+                Text(explanation, style = MaterialTheme.typography.bodyMedium)
             }
             TextButton(enabled = canPlay && progress.found.isNotEmpty(), onClick = { onChange(StrandsRules.undo(progress).toMap()) }) {
                 Text("Undo last found word")

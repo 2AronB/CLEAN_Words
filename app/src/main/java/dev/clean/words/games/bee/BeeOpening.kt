@@ -21,6 +21,7 @@ data class BeeOpeningQuality(val minimumRatioPermille: Int, val approvalVersion:
 
 object BeeOpening {
     const val SCORING = "bee-opening10-v3"
+    const val COMMON_SCORING = "bee-common-opening10-v4"
     const val STATE = "bee-ordered-v1"
     const val LENGTH = 10
     const val BENCHMARK_POLICY = "best10-points-desc-word-asc-v1"
@@ -50,21 +51,41 @@ object BeeOpening {
         }
     }
 
+    fun freezeCommon(board: BeePuzzle, pins: Map<String, String>, common: Set<String>): BeePuzzle {
+        val frozen = pins + mapOf(
+            "openingLength" to LENGTH.toString(), "benchmarkPolicy" to BENCHMARK_POLICY, "statePolicy" to STATE,
+            "benchmarkWords" to bestTen(board, common).joinToString(","), "benchmarkPoints" to benchmark(board, common).toString(),
+            "wordTarget" to board.wordTarget.toString(), "scoreRounding" to ROUNDING,
+            "commonWords" to common.sorted().joinToString(","),
+        )
+        return board.copy(scoringVersion = COMMON_SCORING, openingData = frozen).also {
+            require(BeeRules.validate(it).isEmpty()) { "Invalid common opening: ${BeeRules.validate(it)}" }
+        }
+    }
+
     fun puzzleErrors(board: BeePuzzle): List<String> = buildList {
         val data = board.openingData
         if (data["openingLength"] != LENGTH.toString()) add("Unsupported opening length")
         if (data["statePolicy"] != STATE) add("Unsupported frozen state policy")
         if (data["benchmarkPolicy"] != BENCHMARK_POLICY || data["scoreRounding"] != ROUNDING) add("Unsupported benchmark/rounding policy")
-        if (board.validWords.size < LENGTH || board.goalWords.size < LENGTH) add("Opening requires ten accepted and familiar words")
-        if (data["benchmarkWords"] != bestTen(board).joinToString(",") || data["benchmarkPoints"]?.toIntOrNull() != benchmark(board)) add("Inconsistent opening benchmark")
-        if (data["familiarBenchmarkPoints"]?.toIntOrNull() != benchmark(board, board.goalWords)) add("Inconsistent familiar benchmark")
+        val pool = if (board.commonOpening) board.commonWords else board.validWords
+        if (data["benchmarkWords"] != bestTen(board, pool).joinToString(",") || data["benchmarkPoints"]?.toIntOrNull() != benchmark(board, pool)) add("Inconsistent opening benchmark")
         if (data["wordTarget"]?.toIntOrNull() != board.wordTarget) add("Inconsistent frozen completion goal")
-        listOf("generator", "profile", "profileThresholds", "sourceIndex", "sourceIndexSha256", "familiarityVersion", "qualityApprovalVersion").forEach {
+        listOf("generator", "profile", "profileThresholds", "sourceIndex", "sourceIndexSha256", "familiarityVersion").forEach {
             if (data[it].isNullOrBlank()) add("Missing opening pin: $it")
         }
-        val ratio = data["minimumFamiliarRatioPermille"]?.toIntOrNull()
-        if (ratio == null || ratio !in 0..1000) add("Invalid approved quality threshold")
-        else if (benchmark(board, board.goalWords).toLong() * 1000 < benchmark(board).toLong() * ratio) add("Board fails frozen quality threshold")
+        if (board.commonOpening) {
+            if (pool.size < LENGTH || !board.validWords.containsAll(pool)) add("Opening requires ten accepted common words")
+            if (data["commonWords"] != pool.sorted().joinToString(",")) add("Malformed frozen common words")
+            if (data["commonVersion"].isNullOrBlank() || data["commonSha256"]?.matches(Regex("[0-9a-f]{64}")) != true) add("Missing common word source pins")
+        } else {
+            if (board.validWords.size < LENGTH || board.goalWords.size < LENGTH) add("Opening requires ten accepted and familiar words")
+            if (data["familiarBenchmarkPoints"]?.toIntOrNull() != benchmark(board, board.goalWords)) add("Inconsistent familiar benchmark")
+            if (data["qualityApprovalVersion"].isNullOrBlank()) add("Missing opening pin: qualityApprovalVersion")
+            val ratio = data["minimumFamiliarRatioPermille"]?.toIntOrNull()
+            if (ratio == null || ratio !in 0..1000) add("Invalid approved quality threshold")
+            else if (benchmark(board, board.goalWords).toLong() * 1000 < benchmark(board).toLong() * ratio) add("Board fails frozen quality threshold")
+        }
     }
 
     /** No alphabetical migration or partial salvage: retain original map and block edits. */
@@ -82,11 +103,12 @@ object BeeOpening {
     }
 
     fun progress(board: BeePuzzle, state: BeeState): BeeOpeningProgress {
-        require(board.opening) { "Opening progress requires v3" }
+        require(board.opening) { "Opening progress requires an opening policy" }
         require(BeeRules.validate(board).isEmpty()) { "Invalid opening puzzle" }
         require(stateErrors(board, state).isEmpty()) { stateErrors(board, state).joinToString() }
         val order = state.acceptedOrder.orEmpty()
-        val opening = order.take(LENGTH)
+        val opening = if (board.commonOpening) order.asSequence().filter { it in board.commonWords }.take(LENGTH).toList()
+            else order.take(LENGTH)
         val points = opening.sumOf { BeeRules.points(board, it) }
         val denominator = board.openingData.getValue("benchmarkPoints").toInt()
         val percent = BigDecimal(points).multiply(BigDecimal(100)).divide(BigDecimal(denominator), 2, RoundingMode.HALF_UP)

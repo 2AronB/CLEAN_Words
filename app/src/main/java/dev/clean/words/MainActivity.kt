@@ -40,6 +40,7 @@ import dev.clean.words.games.connections.ConnectionsGame
 import dev.clean.words.games.crossword.CrosswordGame
 import dev.clean.words.games.strands.StrandsGame
 import dev.clean.words.games.wordish.WordishGame
+import dev.clean.words.ui.StatsScreen
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -99,6 +100,8 @@ private fun CleanWords(session: AppSession, readAsset: (String) -> String) {
     var page by rememberSaveable { mutableStateOf("home") }
     var gameId by rememberSaveable { mutableStateOf(WordishGame.id) }
     var attemptId by rememberSaveable { mutableStateOf("") }
+    var playOrigin by rememberSaveable { mutableStateOf("hub") }
+    var statsOrigin by rememberSaveable { mutableStateOf("home") }
     var help by rememberSaveable { mutableStateOf(false) }
     var clock by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(Unit) {
@@ -110,7 +113,7 @@ private fun CleanWords(session: AppSession, readAsset: (String) -> String) {
     LaunchedEffect(session.openedAttemptId) {
         session.openedAttemptId?.let { id ->
             session.library.attempts.firstOrNull { it.id == id }?.let {
-                gameId = it.gameId; attemptId = id; page = "play"
+                gameId = it.gameId; attemptId = id; playOrigin = "hub"; page = "play"
             }
             session.consumeOpenedAttempt()
         }
@@ -123,11 +126,15 @@ private fun CleanWords(session: AppSession, readAsset: (String) -> String) {
     LaunchedEffect(entrance) { entrance.animateTo(1f, tween(230)) }
     fun back() {
         session.cancelStart()
-        page = when (page) { "play", "extras" -> "hub"; "hub" -> "home"; else -> "home" }
+        page = when (page) { "play" -> playOrigin; "extras" -> "hub"; "stats" -> statsOrigin; else -> "home" }
     }
-    fun navigate(destination: String) { session.cancelStart(); page = destination }
+    fun navigate(destination: String) {
+        session.cancelStart()
+        if (destination == "stats") statsOrigin = page
+        page = destination
+    }
     fun showAttempt(attempt: Attempt) {
-        session.cancelStart(); gameId = attempt.gameId; attemptId = attempt.id; page = "play"
+        session.cancelStart(); gameId = attempt.gameId; attemptId = attempt.id; playOrigin = page; page = "play"
     }
     BackHandler(enabled = page != "home") { back() }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -139,7 +146,7 @@ private fun CleanWords(session: AppSession, readAsset: (String) -> String) {
                     if (!compact) Text("CLEAN WORDS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold)
                     Text(when (page) { "home" -> "A little word time."; "hub", "play", "extras" -> game.title
-                        "calendar" -> "Your puzzle calendar"; else -> "Credits & sources" },
+                        "calendar" -> "Your puzzle calendar"; "stats" -> "Scores & trends"; else -> "Credits & sources" },
                         style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall)
                 }
                 if (page == "play" || page == "hub") TextButton(onClick = { help = true }) { Text("Help") }
@@ -190,23 +197,23 @@ private fun CleanWords(session: AppSession, readAsset: (String) -> String) {
                             }
                             OutlinedButton(onClick = { navigate("calendar") }, modifier = Modifier.fillMaxWidth()
                                 .semantics { contentDescription = "Calendar & history" }) { Text("Calendar & history") }
+                            OutlinedButton(onClick = { navigate("stats") }, modifier = Modifier.fillMaxWidth()) { Text("Scores & trends") }
                             TextButton(onClick = { navigate("credits") }) { Text("Credits & sources") }
-                            Text("Development edition · tWordle, Speling Bee, Connektions and Crossita generate locally from finite banks. Stranded uses 10 starters. Difficulty is provisional.",
+                            Text("All five games generate puzzles on this device from finite banks.",
                                 style = MaterialTheme.typography.bodySmall)
                         }
                         "hub" -> {
                             val current = AttemptRules.daily(session.library, game, today)
                             Text("Daily · ${today.format(DateTimeFormatter.ofPattern("MMM d"))}", style = MaterialTheme.typography.headlineMedium)
-                            Text(if (OfflinePuzzleGeneration.isGenerated(gameId))
-                                "Generated offline from a finite word bank. Familiarity and daily challenge still need player review. Saved dailies keep their original puzzle."
-                                else "Starter collection · 10 puzzles. Repeats are possible; daily challenge has not been calibrated.")
-                            if (gameId == "bee") Text("New puzzles: your first ten distinct accepted words set an opening score against this board’s best ten. Keep playing afterward for the word goal and more points. Score fairness is provisional.")
+                            Text("Generated offline from a finite word bank. Saved dailies keep their original puzzle.")
+                            if (gameId == "bee") Text("New puzzles: your first ten common words set a score against the best ten common words on the board. Every valid word advances the word goal. End puzzle reveals the words you missed.")
                             if (gameId == "crossword") Text("New puzzles use varied 7×7 layouts. Today’s saved 5×5 stays unchanged; choose Another puzzle to try the larger grids now. Clue quality and challenge still need your feedback.")
                             if (gameId == "connections") Text("Boards include tempting partial connections across the four solution groups. Categories and ambiguity still need player review; this is a small provisional relationship bank.")
+                            if (gameId == "strands") Text("New boards draw from 20 original themes. Themes may recur with different words and routes.")
                             val currentProgress = current?.let { AttemptPresentation.inspect(it) }
                             currentProgress?.let { OpeningSummary(it) }
-                            if (gameId == "bee" && current != null && currentProgress?.opening == null && currentProgress?.errors?.isEmpty() == true)
-                                Text("Today's saved Bee keeps its original rules. Choose Another puzzle to try the new ten-word opening now.", style = MaterialTheme.typography.bodyMedium)
+                            if (gameId == "bee" && currentProgress?.commonOpening == false && currentProgress.errors.isEmpty())
+                                Text("Today's saved Bee uses its original score. Choose Another puzzle to try common-word scoring.", style = MaterialTheme.typography.bodyMedium)
                             session.launchError?.let { message ->
                                 Note(message) { TextButton(onClick = { session.retryGeneration(game) },
                                     enabled = !session.pendingSave && session.launching == null) { Text("Retry local generation") } }
@@ -227,12 +234,11 @@ private fun CleanWords(session: AppSession, readAsset: (String) -> String) {
                             Text("Stay a little longer", style = MaterialTheme.typography.titleLarge)
                             Text(if (gameId == "crossword")
                                 "Generate another 7×7 fill. Recent fills are excluded, the previous puzzle’s exact clues are avoided, and older answers and clues are deprioritized. Common answers may recur; the pilot is finite."
-                                else if (OfflinePuzzleGeneration.isGenerated(gameId))
-                                "Generate another independent puzzle, excluding content from your latest 100 starts for this game. The bank is finite; exhaustion is reported."
-                                else "Start another independent starter puzzle. The ten-puzzle collection cycles; repeats keep separate progress.")
+                                else "Generate another puzzle, avoiding content from your latest 100 starts for this game.")
                             Button(onClick = { session.open(game, PuzzleMode.EXTRA) },
                                 enabled = !session.pendingSave && session.launching == null, modifier = Modifier.fillMaxWidth()) { Text("Another puzzle") }
                             OutlinedButton(onClick = { navigate("extras") }, modifier = Modifier.fillMaxWidth()) { Text("Additional-play history") }
+                            TextButton(onClick = { navigate("stats") }) { Text("Scores & trends") }
                             TextButton(onClick = { navigate("calendar") }) { Text("Open calendar & history") }
                         }
                         "play" -> {
@@ -253,9 +259,14 @@ private fun CleanWords(session: AppSession, readAsset: (String) -> String) {
                                     else "Starter puzzle · saved original content", style = MaterialTheme.typography.bodySmall)
                                 if (attempt.mode == PuzzleMode.DAILY && attempt.puzzleDate != today.toString())
                                     Text("Finishing this puzzle keeps its original calendar date.", style = MaterialTheme.typography.bodySmall)
-                                if (savedErrors.isEmpty()) key(attempt.id) { game.Play(attempt.puzzle, attempt.state,
-                                    enabled = !session.pendingSave && session.launching == null && (attempt.result.status == PlayStatus.IN_PROGRESS || game.id == "bee"),
-                                    onChange = { session.change(attempt.id, it, game) }) }
+                                if (savedErrors.isEmpty()) key(attempt.id) {
+                                    val canEdit = !session.pendingSave && session.launching == null && !progress.ended &&
+                                        (attempt.result.status == PlayStatus.IN_PROGRESS || game.id == "bee")
+                                    val onChange: (Map<String, String>) -> Unit = { session.change(attempt.id, it, game) }
+                                    if (game.id == "bee") BeeGame.PlayWithReveal(attempt.puzzle, attempt.state, canEdit,
+                                        revealReady = !session.saving && !session.pendingSave, onChange = onChange)
+                                    else game.Play(attempt.puzzle, attempt.state, canEdit, onChange)
+                                }
                                 else Text("This saved puzzle cannot be opened: ${savedErrors.joinToString()}. Its files and progress are preserved.",
                                     color = MaterialTheme.colorScheme.error)
                                 AnimatedVisibility(savedErrors.isEmpty() && (attempt.result.status != PlayStatus.IN_PROGRESS || progress.opening?.recorded == true),
@@ -265,10 +276,10 @@ private fun CleanWords(session: AppSession, readAsset: (String) -> String) {
                                         Text(attempt.result.summary, style = MaterialTheme.typography.titleMedium)
                                         Text("${progress.label} · saved in history", color = MaterialTheme.colorScheme.primary)
                                         if (progress.opening != null) { OpeningSummary(progress) }
-                                        if (game.id == "bee") {
+                                        if (game.id == "bee" && !progress.ended) {
                                             Text(when {
                                                 progress.opening == null -> "You can keep finding words after reaching the goal. This saved puzzle keeps its original rules."
-                                                !progress.opening.recorded -> "The word goal is reached. Continue to ten accepted words to record your opening score."
+                                                !progress.opening.recorded -> "The word goal is reached. Continue to ten ${if (progress.commonOpening) "common" else "accepted"} words to record your opening score."
                                                 else -> "Keep exploring. Your recorded opening score stays fixed; later words add to your word goal and total points."
                                             })
                                         }
@@ -280,6 +291,7 @@ private fun CleanWords(session: AppSession, readAsset: (String) -> String) {
                             }
                         }
                         "calendar" -> CalendarScreen(session.library, gameId, onGame = { gameId = it }, onOpen = ::showAttempt, today = today)
+                        "stats" -> StatsScreen(session.library, gameId, onGame = { gameId = it })
                         "extras" -> {
                             Text("Additional play", style = MaterialTheme.typography.titleLarge)
                             val extra = session.library.attempts.filter { it.gameId == gameId && it.mode == PuzzleMode.EXTRA }.reversed()
@@ -296,9 +308,7 @@ private fun CleanWords(session: AppSession, readAsset: (String) -> String) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(helpFor(gameId))
             Text("Back preserves progress. Daily puzzles change at 6 a.m. local time. Started older dailies remain in the calendar. Extra play is independent.")
-            Text(if (OfflinePuzzleGeneration.isGenerated(gameId))
-                "New puzzles are generated offline from finite banks. Saved puzzles keep their complete content and rules. Word familiarity and difficulty are provisional; daily content may repeat, and additional play excludes the latest 100 starts."
-                else "Ten starter puzzles for this game; the collection repeats. On-demand generation for this game is not integrated yet.")
+            Text("New puzzles are generated offline from finite banks. Saved puzzles keep their complete content and rules. Daily content may repeat. Additional play avoids content from your latest 100 starts in the game.")
         }
     }, confirmButton = { TextButton(onClick = { help = false }) { Text("Got it") } })
 }
@@ -325,7 +335,11 @@ private fun AttemptCard(attempt: Attempt, onClick: () -> Unit) {
             OpeningSummary(progress)
             if (progress.opening == null) Text(attempt.result.summary, style = MaterialTheme.typography.bodySmall)
             progress.errors.takeIf { it.isNotEmpty() }?.let { Text("Saved inputs preserved; open for recovery details.") }
-            attempt.completedAt?.let { Text("${if (progress.opening != null) "Word goal reached" else "Finished"} ${it.take(10)} (UTC date)", style = MaterialTheme.typography.labelSmall) }
+            attempt.completedAt?.let {
+                val date = Instant.parse(it).atZone(ZoneId.systemDefault()).toLocalDate()
+                val label = if (progress.opening?.goalReached == true) "Word goal reached" else "Finished"
+                Text("$label $date", style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }
@@ -349,12 +363,16 @@ private fun CalendarScreen(library: Library, gameId: String, onGame: (String) ->
         }
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { monthText = month.minusMonths(1).toString() }) { Text("‹") }
+        TextButton(onClick = { monthText = month.minusMonths(1).toString() },
+            modifier = Modifier.semantics { contentDescription = "Previous month" }) { Text("‹") }
         Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy")), Modifier.weight(1f), textAlign = TextAlign.Center,
             style = MaterialTheme.typography.titleMedium)
-        TextButton(onClick = { monthText = month.plusMonths(1).toString() }) { Text("›") }
+        TextButton(onClick = { monthText = month.plusMonths(1).toString() },
+            modifier = Modifier.semantics { contentDescription = "Next month" }) { Text("›") }
     }
-    val attempts = library.attempts.filter { it.gameId == gameId && it.mode == PuzzleMode.DAILY }
+    val attempts = remember(library, gameId) {
+        library.attempts.filter { it.gameId == gameId && it.mode == PuzzleMode.DAILY }.associateBy { it.puzzleDate }
+    }
     Row(Modifier.fillMaxWidth()) { listOf("M", "T", "W", "T", "F", "S", "S").forEach {
         Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
     } }
@@ -367,12 +385,15 @@ private fun CalendarScreen(library: Library, gameId: String, onGame: (String) ->
                 if (day !in 1..month.lengthOfMonth()) Spacer(Modifier.weight(1f).height(60.dp))
                 else {
                     val date = month.atDay(day).toString()
-                    val saved = attempts.firstOrNull { it.puzzleDate == date }
+                    val saved = attempts[date]
                     val chosen = selectedDate == date
-                    val mark = saved?.let { AttemptPresentation.inspect(it).calendarMark }.orEmpty()
+                    val progress = remember(saved) { saved?.let(AttemptPresentation::inspect) }
+                    val mark = progress?.calendarMark.orEmpty()
                     Column(Modifier.weight(1f).heightIn(min = 60.dp)
                         .background(if (chosen) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
-                        .clickable { selectedDate = date }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        .clickable { selectedDate = date }
+                        .semantics { contentDescription = "$date, ${progress?.label ?: "no saved puzzle"}" }
+                        .padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(day.toString()); Text(mark, style = MaterialTheme.typography.labelMedium)
                     }
                 }
@@ -381,7 +402,7 @@ private fun CalendarScreen(library: Library, gameId: String, onGame: (String) ->
     }
     Text("… unfinished (including Bee opening)   ✓ completed   × not solved   ! recovery", style = MaterialTheme.typography.bodySmall)
     Text(selectedDate, style = MaterialTheme.typography.titleMedium)
-    val selected = attempts.firstOrNull { it.puzzleDate == selectedDate }
+    val selected = attempts[selectedDate]
     if (selected == null) Text("No daily puzzle was started for this game on this date.")
     else AttemptCard(selected) { onOpen(selected) }
 }
@@ -400,17 +421,26 @@ private fun CreditsScreen(readAsset: (String) -> String) {
     Text("Original starter content", style = MaterialTheme.typography.titleMedium)
     Text("Ten puzzles per game were selected or authored for CLEAN Words during development. Category explanations, themes and crossword clues are original starter drafts; they are not copied NYT puzzle collections. Mechanical checks do not establish final fairness or difficulty.")
     Text("Generated word games", style = MaterialTheme.typography.titleMedium)
-    Text("tWordle uses an original 1,387-answer AI editorial shortlist with the unchanged ENABLE guess policy. Speling Bee derives seven-letter sets from original AI editorial pangram candidates, then enumerates every accepted word from its bundled ENABLE index. Familiarity lists set an attainable word-count goal; all accepted words count equally. Both banks have zero human or frequency review and provisional difficulty. Sources and license notice are bundled; no first-run download.")
-    Text("New Speling Bee puzzles record the first ten accepted words against the board’s best-ten points. The full ENABLE accepted set and existing familiarity input are retained, with no extra familiarity-ratio filter. Score fairness remains provisional. Older saved puzzles keep their original rules.")
+    Text("tWordle draws from 2,406 selected answers. CLEAN Words used English frequency evidence and WordNet senses to propose candidates and applied the owner’s review decisions. ENABLE remains the accepted guess list.")
+    Text("Speling Bee enumerates accepted words from ENABLE. Its common-word score uses an editorial list filtered with English word-frequency data. Frequency estimates usage across many texts. Individual familiarity varies.")
+    Text("wordfreq 3.1.1 by Robyn Speer includes freely available SUBTLEX lists by Marc Brysbaert and collaborators. The adapted answer and common-word data is licensed under CC BY-SA 4.0. WordNet 3.0 © 2006 Princeton University.")
+    var notice by rememberSaveable { mutableStateOf<String?>(null) }
+    listOf("wordfreq release notices" to "WORDFREQ-NOTICE.md", "CC BY-SA 4.0 license" to "CC-BY-SA-4.0.txt",
+        "WordNet license" to "WORDNET-LICENSE.txt").forEach { (label, asset) ->
+        TextButton(onClick = { notice = if (notice == asset) null else asset }) { Text(label) }
+        if (notice == asset) Text(remember(asset) { runCatching { readAsset("credits/$asset") }.getOrDefault("Bundled notice unavailable.") },
+            style = MaterialTheme.typography.bodySmall)
+    }
     Text("Connektions composes boards offline from 20 original AI-authored categories and five decoy relationships, with two deliberate three-word near-matches and checks against competing solutions in the recorded relationship model. These are provisional drafts with zero human reviews; this model cannot capture every possible interpretation. Category variety is limited. No published puzzle archive or external relationship dataset was used; no first-run download. Existing saved boards keep their exact content.")
     Text("Crossita fills varied 7×7 layouts offline from an original AI-authored clue and answer pilot. Clues, dimensions and answers are saved with each puzzle; older 5×5 games keep their exact content. The finite pilot has no human fairness or difficulty review, and some answers recur. No published puzzle archive, external clue dataset or first-run download is used.")
+    Text("Stranded generates layouts from 20 original draft themes and 201 word sets. Each board saves its clue, words and routes. Theme fairness still needs player review.")
     Text("Built with Kotlin, AndroidX, Jetpack Compose and Material 3. No ads, accounts, analytics or required internet.")
 }
 
 private fun helpFor(id: String): String = when (id) {
     "wordish" -> "Guess a five-letter word in six tries. ✓ means correct place, ~ means elsewhere, × means absent. Repeated letters are counted only as often as they occur in the answer. Invalid words do not consume a guess."
     "connections" -> "Select four words with a shared connection. Find all four groups. Four distinct incorrect guesses end the puzzle. Repeating the same incorrect group does not cost another mistake."
-    "bee" -> "Make words of four or more letters using the seven letters, always including the center. Letters may repeat. In new scored puzzles, your first ten distinct accepted words set an opening score: their points divided by this board’s best-ten points, times 100. Rejected and duplicate words do not use a slot. Before ten, the score is provisional; after ten, it stays fixed. Every accepted word also advances a separate word-count goal. You can reach that goal before recording the opening, or record the opening before reaching the goal. Keep playing after both. Bars show all available words by length. Older saved puzzles keep their original rules and have no retrofitted opening. Four letters earns 1 point; longer words their length; using all letters adds 7. Cross-board fairness is provisional; no extra familiarity-ratio filter is applied."
+    "bee" -> "Make words of four or more letters using the seven letters, always including the center. Letters may repeat. On new boards, your first ten distinct common words set a score against the best ten common words. Each valid word advances the separate word goal and earns points. Four letters earn 1 point, longer words earn their length, and using all seven letters adds 7. You can keep playing after reaching the goal or recording the score. End puzzle saves your result and reveals the words you missed. Older boards use the scoring rules shown on their puzzle."
     "strands" -> "Find themed words along neighboring letters, including diagonals. A cell can be used once and found words cannot overlap. One spanning answer joins opposite edges. Tap letters, then Enter. Clear cancels the current path; Delete steps back. A route that blocks the remaining words is rejected without erasing prior play. Undo remains available for older routes."
     else -> "New puzzles use varied 7×7 grids; saved 5×5 puzzles keep their original size. Fill Across and Down answers. Crossing answers share a cell. Finishing a word advances to the next clue without checking it. Delete clears and moves backward. Use the built-in keyboard, or choose the phone keyboard. Check is optional and records assistance without deleting letters. A full but incorrect grid stays unfinished."
 }

@@ -8,6 +8,7 @@ import dev.clean.words.games.bee.BeePuzzle
 import dev.clean.words.games.bee.BeeRules
 import dev.clean.words.games.bee.BeeState
 import dev.clean.words.generators.bee.BeeBundledSource
+import dev.clean.words.generators.bee.BeeCommonWords
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -226,7 +227,7 @@ class BeeAttemptIntegrationTest {
         }
     }
 
-    @Test fun activeAdapterUsesApprovedZeroFilterV3AndFullUnchangedAcceptedVocabulary() {
+    @Test fun activeAdapterFreezesCommonInventoryAndFullUnchangedAcceptedVocabulary() {
         fun asset(name: String) = listOf(File("src/main/assets/$name"), File("app/src/main/assets/$name"))
             .first { it.exists() }.readText(Charsets.UTF_8)
         val engine = OfflinePuzzleGeneration(::asset)
@@ -235,10 +236,10 @@ class BeeAttemptIntegrationTest {
             GenerationSeeds.daily("bee", engine.policy("bee"), date), "real-daily", engine.policy("bee"))
         val record = (engine.generate(request) { false } as GenerationOutcome.Ready).puzzle
         val b = BeePuzzle.from(record)
-        assertEquals(3, record.revision)
-        assertEquals(BeeOpening.SCORING, b.scoringVersion)
-        assertEquals("0", record.data["minimumFamiliarRatioPermille"])
-        assertEquals(OfflinePuzzleGeneration.beeOpeningApproval, record.data["qualityApprovalVersion"])
+        assertEquals(4, record.revision)
+        assertEquals(BeeOpening.COMMON_SCORING, b.scoringVersion)
+        assertEquals(BeeCommonWords.version, record.data["commonVersion"])
+        assertEquals(BeeCommonWords.sha256, record.data["commonSha256"])
         assertEquals(BeeBundledSource.indexSha256, record.data["sourceIndexSha256"])
         assertEquals(BeeBundledSource.familiarityVersion, record.data["familiarityVersion"])
         assertEquals(emptyList<String>(), BeeRules.validate(b))
@@ -251,6 +252,8 @@ class BeeAttemptIntegrationTest {
         val familiar = asset(BeeBundledSource.indexPath).lineSequence().drop(1).filter { it.isNotEmpty() }
             .map { it.split('\t') }.filter { it[2] == "1" }.map { it[1] }.toSet()
         assertEquals(expected.intersect(familiar), b.goalWords)
+        assertEquals(expected.intersect(asset(BeeCommonWords.assetPath).lineSequence().toSet()), b.commonWords)
+        assertTrue(b.commonWords.size >= 10)
 
         val priorV2 = AttemptRules.createSnapshot(Library(), BeeGame, PuzzleMode.DAILY,
             BeeContent.puzzles.first(), start, zone, "old-daily")
@@ -258,5 +261,48 @@ class BeeAttemptIntegrationTest {
             record, start.plusSeconds(30), zone, "replacement-daily")
         assertEquals(priorV2, reopened)
         assertEquals(BeePuzzle.WORD_COUNT_SCORING, reopened.puzzle.data["scoringVersion"])
+    }
+
+    @Test fun commonScoreIgnoresOtherWordsAndOnlyRecordedComparableScoresEnterTrends() {
+        val common = original.validWords.sorted().take(12).toSet()
+        val b = BeeOpening.freezeCommon(original, pins + mapOf("commonVersion" to "test", "commonSha256" to "a".repeat(64)), common)
+        val uncommon = (b.validWords - common).first()
+        val best = BeeOpening.bestTen(b, common)
+        val partial = advance(attempt(b), listOf(uncommon) + best.take(9))
+        val earlyEnd = AttemptRules.update(partial, BeeRules.end(b, BeeState.from(partial.state)).toMap(), BeeGame, start.plusSeconds(30))
+        val result = advance(attempt(b, PuzzleMode.EXTRA), listOf(uncommon) + best + (common - best).first())
+        val recorded = AttemptPresentation.inspect(result).opening!!
+        assertEquals(best, recorded.words)
+        assertEquals("100.00", recorded.percent.toPlainString())
+        assertEquals(12, recorded.foundCount)
+        assertTrue(recorded.allWordPoints > recorded.points)
+        assertFalse(AttemptPresentation.inspect(earlyEnd).opening!!.recorded)
+        assertEquals("Opening unfinished · 9/10", AttemptPresentation.inspect(earlyEnd).openingLabel)
+        val oldScore = advance(attempt(board(12)), accepted(board(12), 10))
+        val library = Library(listOf(earlyEnd, result, oldScore))
+        assertTrue(HistoryStats.from(library, "bee", PuzzleMode.DAILY, zone).scores.isEmpty())
+        assertEquals("100%", HistoryStats.from(library, "bee", PuzzleMode.EXTRA, zone).scores.single().label)
+    }
+
+    @Test fun endSurvivesCodecAndRejectsFurtherEditingAtEveryBeePolicy() {
+        val common = original.validWords.sorted().take(12).toSet()
+        val v4 = BeeOpening.freezeCommon(original, pins + mapOf("commonVersion" to "test", "commonSha256" to "a".repeat(64)), common)
+        listOf(original.copy(scoringVersion = BeePuzzle.LEGACY_SCORING), original, board(12), v4).forEach { puzzle ->
+            val oneWord = advance(attempt(puzzle), listOf(puzzle.validWords.first()))
+            val previous = BeeState.from(oneWord.state)
+            val closed = BeeRules.end(puzzle, previous.copy(entry = "DRAFT"))
+            val ended = AttemptRules.update(oneWord, closed.toMap(), BeeGame, start.plusSeconds(90))
+            assertEquals(PlayStatus.FAILED, ended.result.status)
+            assertEquals(previous.found, closed.found)
+            assertEquals(closed, BeeRules.submit(puzzle, closed, puzzle.validWords.last()))
+            assertEquals(ended, LibraryCodec.decode(LibraryCodec.encode(Library(listOf(ended)))).attempts.single())
+            assertFalse(AttemptPresentation.inspect(ended).needsResume)
+            assertThrows(IllegalArgumentException::class.java) { AttemptRules.update(ended, previous.toMap(), BeeGame, start.plusSeconds(91)) }
+
+            val complete = advance(attempt(puzzle), puzzle.goalWords.toList())
+            val final = AttemptRules.update(complete, BeeRules.end(puzzle, BeeState.from(complete.state)).toMap(), BeeGame, start.plusSeconds(90))
+            assertEquals(PlayStatus.COMPLETED, final.result.status)
+            assertEquals(complete.completedAt, final.completedAt)
+        }
     }
 }

@@ -21,7 +21,7 @@ class WordishGeneratorTest {
         val request = WordishRequest(Long.MIN_VALUE, recentSignatures = setOf(WordishGenerator.answerSignature("CRANE")))
         assertEquals(a.generate(request), b.generate(request))
         assertEquals(a.generate(request), a.generate(request))
-        assertEquals("PUPPY", success(WordishGenerator().generate(WordishRequest(0))).puzzle.data["answer"])
+        assertEquals("FRAUD", success(WordishGenerator().generate(WordishRequest(0))).puzzle.data["answer"])
         assertTrue((0L..40).map { success(a.generate(WordishRequest(it))).signature }.distinct().size > 1)
     }
 
@@ -51,7 +51,8 @@ class WordishGeneratorTest {
 
     @Test fun allEligibleAnswersArePlayableAndRecentWindowCanDrainBank() {
         val bank = WordishGenerator.bundledSource()
-        assertTrue(bank.words.size >= 500)
+        assertEquals(2406, bank.words.size)
+        assertEquals(WordishGenerator.sourceSha256, wordishSha256(bank.words.joinToString("\n", postfix = "\n")))
         assertEquals(bank.words.size, bank.words.distinct().size)
         bank.words.forEach { assertTrue(it, WordishRules.isAccepted(it)) }
         val recent = mutableSetOf<String>()
@@ -97,17 +98,21 @@ class WordishGeneratorTest {
     }
 
     @Test fun fullSnapshotCodecSurvivesDifferentBankAndRetainsUnsubmittedDraft() {
-        val saved = success(WordishGenerator(source("APPLE")).generate(WordishRequest(0))).puzzle
-        val state = mapOf("guesses" to "CRANE", "draft" to "AP")
+        val legacy = WordishAnswerSource(listOf("DOING"), "original-shortlist-v1", "Legacy answer fixture")
+        val saved = success(WordishGenerator(legacy).generate(WordishRequest(0))).puzzle
+        val state = mapOf("guesses" to "CRANE", "draft" to "DO")
         val time = "2026-10-25T12:00:00Z"
         val library = Library(listOf(Attempt("generated-save", "wordish", PuzzleMode.EXTRA, null,
             saved, state, time, time, result = WordishRules.result(saved, state))))
         val bytes = LibraryCodec.encode(library)
-        WordishGenerator(source("CRANE")).generate(WordishRequest(0))
+        assertFalse("DOING" in WordishGenerator.bundledSource().words)
         val restored = LibraryCodec.decode(bytes)
         assertEquals(library, restored)
-        assertEquals("AP", WordishRules.draft(restored.attempts.single().state))
-        assertEquals(emptyList<String>(), WordishRules.validate(restored.attempts.single().puzzle))
+        val attempt = restored.attempts.single()
+        assertEquals("DO", WordishRules.draft(attempt.state))
+        assertEquals(emptyList<String>(), WordishRules.validate(attempt.puzzle))
+        val solved = WordishRules.submit(attempt.puzzle, attempt.state + ("draft" to "DOING"))
+        assertEquals(PlayStatus.COMPLETED, WordishRules.result(attempt.puzzle, solved).status)
     }
 
     @Test fun benchmarkThousandSeedsOnRealBundledBank() {

@@ -1,3 +1,25 @@
+# Scores and replayability phone batch — pending
+
+Install `artifacts/CLEAN-Words-scores-debug.apk` over the existing app. Use
+**Another puzzle** to try the new policies immediately. Check these in airplane mode:
+
+1. Bee: submit an accepted word, open **End puzzle**, then choose **Keep playing**.
+   Confirm nothing was revealed. End again and confirm. Compare the found list to
+   the remaining words by length, restart, and reopen from additional-play history.
+   Repeat after reaching the word goal. Verify the result keeps the goal and any
+   recorded score, and Back returns to the list you opened the puzzle from.
+2. Bee: note words whose common classification surprises you. Ordinary points
+   and word-goal credit accrue on every valid word. The score records on the tenth
+   common word. Submit more and check that the recorded score stays fixed.
+3. Open **Scores & trends**. Switch games and Daily/Additional play. Verify the
+   recorded common score appears in the right tab. Try larger text and dark mode.
+4. Start several Stranded extras. Try turns and diagonals, resume one after closing
+   the app, and note clues that feel unclear. Confirm older daily content survives.
+5. Start a tWordle extra. Try a valid guess you know from an older build. Check an
+   earlier daily or extra and confirm that its guesses and result still appear.
+6. Leave an older daily unfinished through the real 6 a.m. rollover. Reopen it from
+   the calendar. Finish it and verify that it stays on its original puzzle date.
+
 # Crossita X1 phone review batch — pending
 
 Install artifacts/CLEAN-Words-crossword-debug.apk as an update, without clearing

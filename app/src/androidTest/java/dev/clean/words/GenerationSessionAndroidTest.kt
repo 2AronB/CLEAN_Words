@@ -56,7 +56,7 @@ class GenerationSessionAndroidTest {
         val (s, owner) = session(directory)
         var expected = Library()
         try {
-            listOf(WordishGame, BeeGame, ConnectionsGame, CrosswordGame).forEach { game ->
+            GameRegistry.games.forEach { game ->
                 ui { s.open(game, PuzzleMode.DAILY); s.open(game, PuzzleMode.DAILY) }
                 val dailyId = waitStarted(s)
                 val dailyOnDisk = AtomicLibraryStore(directory).load().library!!.attempts.single { it.id == dailyId }
@@ -80,14 +80,14 @@ class GenerationSessionAndroidTest {
                 }
             }
             ui { expected = s.library }
-            assertEquals(16, expected.attempts.size)
+            assertEquals(20, expected.attempts.size)
             assertEquals(expected, AtomicLibraryStore(directory).load().library)
         } finally { ui { owner.clear() } }
         val (restored, nextOwner) = session(directory) { throw AssertionError("Resume must not prepare source or regenerate") }
         try {
             ui {
                 assertEquals(expected, restored.library)
-                listOf(WordishGame, BeeGame, ConnectionsGame, CrosswordGame).forEach { game ->
+                GameRegistry.games.forEach { game ->
                     restored.open(game, PuzzleMode.DAILY)
                     assertEquals(expected.attempts.single { it.gameId == game.id && it.mode == PuzzleMode.DAILY }.id, restored.openedAttemptId)
                     restored.consumeOpenedAttempt()

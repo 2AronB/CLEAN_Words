@@ -17,11 +17,18 @@ data class BeePuzzle(
     val snapshotErrors: List<String> = emptyList(),
 ) {
     val legacy: Boolean get() = scoringVersion == LEGACY_SCORING
-    val opening: Boolean get() = scoringVersion == BeeOpening.SCORING
+    val opening: Boolean get() = scoringVersion == BeeOpening.SCORING || commonOpening
+    val commonOpening: Boolean get() = scoringVersion == BeeOpening.COMMON_SCORING
+    val commonWords: Set<String> by lazy { openingData["commonWords"].orEmpty().split(',').filter(String::isNotEmpty).toSet() }
     val maximumGoalScore: Int get() = goalWords.sumOf { BeeRules.points(this, it) }
     val target: Int get() = ceil(maximumGoalScore * 0.7).toInt()
     val wordTarget: Int get() = ceil(goalWords.size * 0.7).toInt()
-    fun snapshot(id: String): PuzzleRecord = PuzzleRecord(id, revision = if (opening) 3 else if (legacy) 1 else 2, title = "Seven letters · $center in the center", data = openingData + mapOf(
+    fun snapshot(id: String): PuzzleRecord = PuzzleRecord(id, revision = when {
+        commonOpening -> 4
+        opening -> 3
+        legacy -> 1
+        else -> 2
+    }, title = "Seven letters · $center in the center", data = openingData + mapOf(
         "letters" to letters, "center" to center.toString(),
         "goalWords" to goalWords.sorted().joinToString(","),
         "validWords" to validWords.sorted().joinToString(","),
@@ -32,26 +39,34 @@ data class BeePuzzle(
     companion object {
         const val LEGACY_SCORING = "bee-goal70-bonus-v1"
         const val WORD_COUNT_SCORING = "bee-wordcount-v2"
-        fun from(record: PuzzleRecord) = BeePuzzle(
+        fun from(record: PuzzleRecord): BeePuzzle {
+            val policy = record.data["scoringVersion"] ?: LEGACY_SCORING
+            val openingRevision = when (policy) {
+                BeeOpening.SCORING -> 3
+                BeeOpening.COMMON_SCORING -> 4
+                else -> null
+            }
+            return BeePuzzle(
             letters = record.data["letters"].orEmpty(),
             center = record.data["center"].orEmpty().singleOrNull() ?: '?',
             goalWords = record.data["goalWords"].orEmpty().split(',').filter { it.isNotEmpty() }.toSet(),
             validWords = record.data["validWords"].orEmpty().split(',').filter { it.isNotEmpty() }.toSet(),
             dictionaryVersion = record.data["dictionaryVersion"].orEmpty(),
-            scoringVersion = record.data["scoringVersion"] ?: LEGACY_SCORING,
-            openingData = if (record.data["scoringVersion"] == BeeOpening.SCORING) record.data.filterKeys {
+            scoringVersion = policy,
+            openingData = if (openingRevision != null) record.data.filterKeys {
                 it !in setOf("letters", "center", "goalWords", "validWords", "dictionaryVersion", "scoringVersion")
             } else emptyMap(),
-            snapshotErrors = if (record.revision >= 3 && record.data["scoringVersion"] != BeeOpening.SCORING)
+            snapshotErrors = if (record.revision >= 3 && openingRevision == null)
                 listOf("Unsupported snapshot revision/scoring policy")
-            else if (record.data["scoringVersion"] == BeeOpening.SCORING) buildList {
-                if (record.revision != 3) add("Unsupported opening snapshot revision")
+            else if (openingRevision != null) buildList {
+                if (record.revision != openingRevision) add("Unsupported opening snapshot revision")
                 listOf("validWords", "goalWords").forEach { key ->
                     val words = record.data[key].orEmpty().split(',')
                     if (words.any { it.isEmpty() } || words.distinct().size != words.size) add("Malformed frozen $key")
                 }
             } else emptyList(),
-        )
+            )
+        }
     }
 }
 
@@ -69,6 +84,7 @@ class BeeInputBuffer(initial: BeeState, private val ordered: Boolean = initial.s
     private val pending = mutableListOf<BeeState>()
 
     fun edit(transform: (BeeState) -> BeeState): BeeState {
+        if (current.ended) return current
         val next = transform(current)
         current = if (ordered) next.copy(editRevision = Math.addExact(current.editRevision, 1)) else next
         pending += current
@@ -78,6 +94,7 @@ class BeeInputBuffer(initial: BeeState, private val ordered: Boolean = initial.s
     fun acceptExternal(externalState: BeeState): BeeState {
         val external = normalize(externalState)
         if (external == observed) return current
+        if (current.ended && !external.ended && external.decodeError == null) return current
         observed = external
         // Ordered accepted submissions are append-only, even if a late parent value arrives.
         val localOrder = current.acceptedOrder
@@ -108,13 +125,14 @@ class BeeInputBuffer(initial: BeeState, private val ordered: Boolean = initial.s
 
 data class BeeState(val found: Set<String> = emptySet(), val entry: String = "", val message: String = "",
     val acceptedOrder: List<String>? = null, val statePolicy: String? = null, val decodeError: String? = null,
-    val originalMap: Map<String, String>? = null, val editRevision: Long = 0) {
+    val originalMap: Map<String, String>? = null, val editRevision: Long = 0, val ended: Boolean = false) {
     fun toMap(): Map<String, String> {
         originalMap?.let { return it }
-        return if (statePolicy != null || acceptedOrder != null) mapOf(
+        val encoded = if (statePolicy != null || acceptedOrder != null) mapOf(
             "statePolicy" to (statePolicy ?: ""), "acceptedOrder" to acceptedOrder.orEmpty().joinToString(","),
             "entry" to entry, "message" to message, "editRevision" to editRevision.toString())
         else mapOf("found" to found.sorted().joinToString(","), "entry" to entry, "message" to message)
+        return if (ended) encoded + ("ended" to "true") else encoded
     }
     companion object {
         fun from(state: Map<String, String>): BeeState {
@@ -123,6 +141,7 @@ data class BeeState(val found: Set<String> = emptySet(), val entry: String = "",
             val oldFound = state["found"].orEmpty().split(',').filter { it.isNotEmpty() }.toSet()
             val revision = if ("editRevision" in state) state["editRevision"]?.toLongOrNull() else 0L
             val error = when {
+                "ended" in state && (state["ended"] != "true" || !state["entry"].isNullOrEmpty()) -> "Malformed ended state"
                 revision == null || revision < 0 || revision == Long.MAX_VALUE -> "Unsupported or malformed input edit revision"
                 ordered && (state["statePolicy"] != BeeOpening.STATE || order == null) -> "Unsupported or malformed ordered state"
                 order != null && (order.any { it.isBlank() } || order.distinct().size != order.size) -> "Malformed or duplicate ordered state"
@@ -130,7 +149,7 @@ data class BeeState(val found: Set<String> = emptySet(), val entry: String = "",
                 else -> null
             }
             return BeeState(if (ordered) order?.toSet() ?: oldFound else oldFound, state["entry"].orEmpty(), state["message"].orEmpty(),
-                order, state["statePolicy"], error, if (error != null) state.toMap() else null, revision ?: 0)
+                order, state["statePolicy"], error, if (error != null) state.toMap() else null, revision ?: 0, state["ended"] == "true")
         }
     }
 }
@@ -167,11 +186,16 @@ object BeeRules {
     fun bonusScore(puzzle: BeePuzzle, state: BeeState): Int =
         state.found.filter { it !in puzzle.goalWords && it in puzzle.validWords }.sumOf { points(puzzle, it) }
 
+    fun end(puzzle: BeePuzzle, state: BeeState): BeeState =
+        if (state.ended || stateErrors(puzzle, state).isNotEmpty() || validate(puzzle).isNotEmpty()) state
+        else state.copy(entry = "", message = "", ended = true)
+
     fun submit(puzzle: BeePuzzle, state: BeeState, submitted: String = state.entry): BeeState {
+        if (state.ended) return state
         if (puzzle.snapshotErrors.isNotEmpty()) return state.copy(message = "Unsupported or malformed saved puzzle. Progress preserved.")
         if (state.decodeError != null || (!puzzle.opening && (state.statePolicy != null || state.acceptedOrder != null)))
             return state.copy(message = "Unsupported or malformed saved state. Progress preserved.")
-        if (puzzle.scoringVersion !in setOf(BeePuzzle.LEGACY_SCORING, BeePuzzle.WORD_COUNT_SCORING, BeeOpening.SCORING))
+        if (!puzzle.opening && puzzle.scoringVersion !in setOf(BeePuzzle.LEGACY_SCORING, BeePuzzle.WORD_COUNT_SCORING))
             return state.copy(message = "Unsupported scoring policy. Saved progress preserved.")
         if (puzzle.opening) {
             val errors = validate(puzzle) + BeeOpening.stateErrors(puzzle, state)
@@ -186,6 +210,11 @@ object BeeRules {
             statePolicy = if (puzzle.opening) BeeOpening.STATE else state.statePolicy)
         if (puzzle.opening) {
             val progress = BeeOpening.progress(puzzle, next)
+            if (puzzle.commonOpening) {
+                val classification = if (word in puzzle.commonWords) "Common word." else "Counts toward the word goal."
+                return next.copy(message = (if (pangram(puzzle, word)) "Pangram! " else "") +
+                    "$word: +${points(puzzle, word)} points. $classification")
+            }
             return next.copy(message = (if (pangram(puzzle, word)) "Pangram! " else "") + "$word: +${points(puzzle, word)} points. " +
                 (if (progress.recorded) "Opening recorded: ${progress.percent.toPlainString()}%. Continued words add completion and all-word points." else "Opening ${progress.words.size}/10 · provisional ${progress.percent.toPlainString()}%. ") +
                 if (progress.goalReached && !progress.recorded) " Completion goal reached; opening still unfinished." else "")
@@ -200,27 +229,40 @@ object BeeRules {
             if (goalScore(puzzle, next) >= puzzle.target) " Target reached; keep finding words if you like." else "")
     }
 
-    fun result(puzzle: BeePuzzle, state: BeeState): GameResult {
-        val policyErrors = when {
+    fun stateErrors(puzzle: BeePuzzle, state: BeeState): List<String> = when {
             puzzle.snapshotErrors.isNotEmpty() -> puzzle.snapshotErrors
             state.decodeError != null -> listOf(state.decodeError)
             !puzzle.opening && (state.statePolicy != null || state.acceptedOrder != null) -> listOf("Ordered state requires its original opening policy")
             puzzle.opening -> validate(puzzle) + BeeOpening.stateErrors(puzzle, state)
             puzzle.scoringVersion !in setOf(BeePuzzle.LEGACY_SCORING, BeePuzzle.WORD_COUNT_SCORING) -> listOf("Unsupported scoring version")
             else -> emptyList()
-        }
+    }
+
+    fun result(puzzle: BeePuzzle, state: BeeState): GameResult {
+        val policyErrors = stateErrors(puzzle, state)
         if (policyErrors.isNotEmpty()) return GameResult(summary = "Saved Bee requires recovery: ${policyErrors.joinToString()}. Progress preserved.")
+        fun status(complete: Boolean) = when {
+            complete -> PlayStatus.COMPLETED
+            state.ended -> PlayStatus.FAILED
+            else -> PlayStatus.IN_PROGRESS
+        }
         if (puzzle.opening) {
             val p = BeeOpening.progress(puzzle, state)
-            // Shared status remains completion only. Opening score is available through the pure API.
-            return GameResult(status = if (p.goalReached) PlayStatus.COMPLETED else PlayStatus.IN_PROGRESS,
-                summary = "${if (p.recorded) "Recorded opening" else "Provisional opening ${p.words.size}/10"}: ${p.percent.toPlainString()}% · Completion ${p.foundCount}/${p.completionGoal} words · ${p.allWordPoints} all-word points")
+            val label = when {
+                p.recorded -> if (puzzle.commonOpening) "Common-word score" else "Recorded opening"
+                state.ended -> "Opening unfinished (${p.words.size}/10)"
+                puzzle.commonOpening -> "Common words ${p.words.size}/10"
+                else -> "Provisional opening ${p.words.size}/10"
+            }
+            val score = if (state.ended && !p.recorded) "" else ": ${p.percent.toPlainString()}%"
+            return GameResult(status = status(p.goalReached),
+                summary = "$label$score · Completion ${p.foundCount}/${p.completionGoal} words · ${p.allWordPoints} all-word points")
         }
         if (!puzzle.legacy) {
             val count = foundWords(puzzle, state).size
             val complete = puzzle.wordTarget > 0 && count >= puzzle.wordTarget
             return GameResult(
-                status = if (complete) PlayStatus.COMPLETED else PlayStatus.IN_PROGRESS,
+                status = status(complete),
                 summary = "${if (complete) "Daily goal reached" else "Daily goal"}: $count/${puzzle.wordTarget} words · ${totalScore(puzzle, state)} points",
                 score = count, maxScore = puzzle.wordTarget,
             )
@@ -229,7 +271,7 @@ object BeeRules {
         val bonus = bonusScore(puzzle, state)
         val complete = puzzle.target > 0 && score >= puzzle.target
         return GameResult(
-            status = if (complete) PlayStatus.COMPLETED else PlayStatus.IN_PROGRESS,
+            status = status(complete),
             summary = "${if (complete) "Target reached" else "Goal"}: $score/${puzzle.target} points · $bonus bonus points",
             score = score, maxScore = puzzle.maximumGoalScore,
         )
@@ -240,7 +282,7 @@ object BeeRules {
         if (puzzle.letters.length != 7 || puzzle.letters.toSet().size != 7 || puzzle.letters.any { it !in 'A'..'Z' }) add("Exactly seven distinct uppercase letters required")
         if (puzzle.center !in puzzle.letters) add("Center must be one of the seven letters")
         if (puzzle.dictionaryVersion.isBlank()) add("Missing pinned dictionary version")
-        if (puzzle.scoringVersion !in setOf(BeePuzzle.LEGACY_SCORING, BeePuzzle.WORD_COUNT_SCORING, BeeOpening.SCORING)) add("Unsupported scoring version")
+        if (!puzzle.opening && puzzle.scoringVersion !in setOf(BeePuzzle.LEGACY_SCORING, BeePuzzle.WORD_COUNT_SCORING)) add("Unsupported scoring version")
         if (puzzle.opening) addAll(BeeOpening.puzzleErrors(puzzle))
         if (puzzle.goalWords.isEmpty()) add("Missing goal words")
         if (!puzzle.validWords.containsAll(puzzle.goalWords)) add("Every goal word must be dictionary accepted")

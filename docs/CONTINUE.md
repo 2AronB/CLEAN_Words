@@ -1,3 +1,46 @@
+# Scores and replayability update — delivered 2026-11-05
+
+Owner authorized implementation and integration, prioritized Speling Bee End,
+common-word scoring and better score/trend presentation. Owner selected first ten
+common words against the best ten common words on the same board. Every accepted
+word still advances the existing goal and earns ordinary points. Confirming End
+closes the attempt and reveals missed words after saving both local copies.
+Prior rules, found words and achieved results survive. Scores & trends shows
+game-specific recent results by play mode. All five games now generate offline.
+tWordle has 2,406 selected answers. Stranded has 20 themes and 201 answer sets.
+
+189 JVM and 16 Android tests passed. Offline builds/lint and bank checks passed.
+Android tests used an in-place update from version code 6 on project emulator
+5556 and verified the existing save hash before and after installation. See
+[verification](VERIFICATION.md) for the tested scope. No physical phone targeted.
+
+APK `artifacts/CLEAN-Words-scores-debug.apk`, 0.7.0-scores / versionCode 7.
+SHA-256 `53fde1221fe23f88dce2fa02adb022b2c04a0d392cb9ebf0ba8403a09a9aca64`.
+Exact next action: install the APK as an update and choose **Another puzzle** in
+Speling Bee and Stranded. Batch the [phone checks](MANUAL-ACCEPTANCE.md). Actual
+phone comfort, overnight use, and word/theme fairness still need feedback.
+Use [TODO](TODO.md) to prioritize Connektions/Crossita content and difficulty
+after that feedback. Preserve staged source evidence and older test APKs.
+
+# Prior improvement review — 2026-11-05 (historical)
+
+Planning review only. No app code was authorized by this review or newly verified.
+Checked the live generation adapters, product requirements, latest APK and staged
+tWordle review. Four games generate offline. Stranded still cycles ten starters.
+The staged tWordle bank applies the owner's review decisions and proposes 2,406
+answers versus 1,387 live. See the [staging handoff](../content-staging/wordish-review/HANDOFF.md)
+in the local workspace. Runtime integration and player difficulty calibration remain open.
+
+Exact next action: update in place with artifacts/CLEAN-Words-crossword-debug.apk
+and use Another puzzle to play fresh boards on the target phone. Batch the latest
+[manual checks](MANUAL-ACCEPTANCE.md) against that single APK. Record unfair clues,
+alternate groups, surprising word decisions, input issues and overnight resume.
+The first proposed code slice is a versioned tWordle answer-bank update with the
+existing guess list, old saves and offline credits preserved. The largest proposed
+feature slice is a reviewed Stranded theme bank with a bounded full-cover generator.
+Difficulty choices should follow player feedback, starting with tWordle additional
+play. Daily difficulty overrides and variant rules are open decisions.
+
 # Crossita X1 integrated and verified — 2026-10-26
 
 Owner requested CROSSWORD.md coding AND integration, larger than fixed 5×5,

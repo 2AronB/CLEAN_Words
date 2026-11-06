@@ -1,3 +1,17 @@
+## D-029 — Bee common words, reveal and score history
+
+2026-11-05 — Owner authorized work on content, stability, ease of use and scoring.
+Owner requested End for Speling Bee and chose the first ten distinct common words
+against the best ten common words on that board. Other valid words keep earning
+regular points and word-goal credit. New scoring uses a versioned frequency-backed
+editorial list. Classification and score inputs freeze per new puzzle. Past Bee
+boards keep their original score policy. Confirmed End closes all Bee revisions,
+retains prior goal and opening achievements, and reveals missed words after save.
+The stats page separates daily and additional play and uses comparable per-game
+metrics. A partial or older Bee opening is excluded from the common-score trend.
+This update also integrates the staged tWordle bank and a 20-theme Stranded pilot.
+Preserve player files and all offline requirements. Player fairness remains open.
+
 ## D-028 — Larger generated Crossita and integration authorized
 
 2026-10-26 — Owner requests coding and integration of generation/CROSSWORD.md,

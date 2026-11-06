@@ -1,26 +1,27 @@
 package dev.clean.words.core
 
-import dev.clean.words.GameRegistry
 import dev.clean.words.generators.wordish.*
 import dev.clean.words.generators.bee.*
 import dev.clean.words.generators.connections.*
 import dev.clean.words.generators.crossword.*
+import dev.clean.words.generators.strands.StrandsGenerationResult
+import dev.clean.words.generators.strands.StrandsGenerator
 import dev.clean.words.games.bee.BeeOpening
-import dev.clean.words.games.bee.BeeOpeningQuality
 
 /** Small explicit adapters. Loaded/cached on the generation lane, never the input or save lane. */
 class OfflinePuzzleGeneration(private val readAsset: (String) -> String) : PuzzleGenerator {
     private var wordish: WordishGenerator? = null
     private var bee: BeeGenerator? = null
+    private var beeCommon: Set<String>? = null
     private var connections: ConnectionsGenerator? = null
     private var crossword: CrosswordGenerator? = null
+    private var strands: StrandsGenerator? = null
 
     companion object {
-        fun isGenerated(gameId: String) = gameId == "wordish" || gameId == "bee" || gameId == "connections" || gameId == "crossword"
         val crosswordPolicy = "${CrosswordGenerator.VERSION}|${CrosswordGenerator.POLICY}|${BundledCrosswordBank.version}|${BundledCrosswordBank.contentSha256}|${BundledCrosswordBank.sourceSha256}|7x7|250000-steps|32-candidates"
         const val connectionsPolicy = "${ConnectionsGenerator.VERSION}|${ConnectionsGenerator.POLICY}|${BundledConnectionsBank.version}|${BundledConnectionsBank.contentSha256}|${BundledConnectionsBank.sourceSha256}|two-decoys|250000-steps|500-candidates"
         const val beeOpeningApproval = "owner-no-ratio-filter-2026-10-26-v1"
-        const val beePolicy = "${BeeGenerator.openingVersion}|${BeeGenerator.openingProfileVersion}|${BeeBundledSource.selectionPolicy}|${BeeBundledSource.indexVersion}|${BeeBundledSource.indexSha256}|${BeeBundledSource.dictionaryPolicy}|${BeeBundledSource.familiarityVersion}|${BeeBundledSource.defaultProfileId}|${BeeOpening.SCORING}|${BeeOpening.BENCHMARK_POLICY}|${BeeOpening.ROUNDING}|ratio-permille=0|$beeOpeningApproval"
+        const val beePolicy = "${BeeGenerator.commonOpeningVersion}|${BeeBundledSource.selectionPolicy}|${BeeBundledSource.indexVersion}|${BeeBundledSource.indexSha256}|${BeeBundledSource.dictionaryPolicy}|${BeeBundledSource.familiarityVersion}|${BeeBundledSource.defaultProfileId}|${BeeOpening.COMMON_SCORING}|${BeeOpening.BENCHMARK_POLICY}|${BeeOpening.ROUNDING}|${BeeCommonWords.version}|${BeeCommonWords.sha256}"
     }
 
     fun policy(gameId: String): String = when (gameId) {
@@ -28,7 +29,8 @@ class OfflinePuzzleGeneration(private val readAsset: (String) -> String) : Puzzl
         "bee" -> beePolicy
         "connections" -> connectionsPolicy
         "crossword" -> crosswordPolicy
-        else -> "explicit-starter-cycle-v1"
+        "strands" -> StrandsGenerator.runtimePolicy
+        else -> "unsupported-game"
     }
 
     fun signature(gameId: String, puzzle: PuzzleRecord): String? = when (gameId) {
@@ -36,6 +38,7 @@ class OfflinePuzzleGeneration(private val readAsset: (String) -> String) : Puzzl
         "bee" -> runCatching { BeeGenerator.signature(puzzle.data["letters"].orEmpty(), puzzle.data["center"].orEmpty().single()) }.getOrNull()
         "connections" -> runCatching { ConnectionsGenerator.semanticSignature(puzzle) }.getOrNull()
         "crossword" -> runCatching { CrosswordGenerator.semanticSignature(puzzle) }.getOrNull()
+        "strands" -> runCatching { StrandsGenerator.semanticSignature(puzzle) }.getOrNull()
         else -> null
     }
 
@@ -56,8 +59,10 @@ class OfflinePuzzleGeneration(private val readAsset: (String) -> String) : Puzzl
                 val generator = bee ?: try {
                     BeeGenerator(BeeVocabulary.fromBundledIndex(readAsset(BeeBundledSource.indexPath), cancelled)).also { bee = it }
                 } catch (_: BeePreparationCancelled) { return GenerationOutcome.Cancelled }
-                when (val result = generator.generateOpening(BeeRequest(request.seed, recentSignatures = request.recentSignatures),
-                    BeeOpeningQuality(0, beeOpeningApproval), cancelled)) {
+                val common = beeCommon ?: try {
+                    BeeCommonWords.parse(readAsset(BeeCommonWords.assetPath), cancelled).also { beeCommon = it }
+                } catch (_: BeePreparationCancelled) { return GenerationOutcome.Cancelled }
+                when (val result = generator.generateCommonOpening(BeeRequest(request.seed, recentSignatures = request.recentSignatures), common, cancelled)) {
                     is BeeGenerationResult.Success -> GenerationOutcome.Ready(result.puzzle)
                     is BeeGenerationResult.Cancelled -> GenerationOutcome.Cancelled
                     is BeeGenerationResult.Exhausted -> GenerationOutcome.Unavailable("No fresh Speling Bee letter set and center qualify. The bank is finite. Saved play and earlier puzzles remain available.")
@@ -91,13 +96,16 @@ class OfflinePuzzleGeneration(private val readAsset: (String) -> String) : Puzzl
                     })
                 }
             }
-            else -> {
-                // Explicitly disclosed unchanged starter flow for modules without a delivered generator.
-                val game = GameRegistry.get(request.gameId)
-                val index = if (request.mode == PuzzleMode.DAILY) AttemptRules.dailyIndex(game.id, request.date, game.puzzles.size)
-                    else Math.floorMod(request.starterOrdinal, game.puzzles.size)
-                GenerationOutcome.Ready(game.puzzles[index])
+            "strands" -> {
+                val generator = strands ?: StrandsGenerator().also { strands = it }
+                when (val result = generator.generate(request.seed, request.recentSignatures, cancelled)) {
+                    is StrandsGenerationResult.Success -> GenerationOutcome.Ready(result.puzzle)
+                    StrandsGenerationResult.Cancelled -> GenerationOutcome.Cancelled
+                    StrandsGenerationResult.Exhausted -> GenerationOutcome.Unavailable("No fresh Stranded word set is available outside your recent window. Saved puzzles remain available.")
+                    is StrandsGenerationResult.SearchLimit -> GenerationOutcome.Unavailable("No Stranded layout qualified within the search limit. Saved puzzles remain available. Try another puzzle for a different layout.")
+                }
             }
+            else -> GenerationOutcome.Unavailable("This game has no supported generation policy.")
         }
     }
 }

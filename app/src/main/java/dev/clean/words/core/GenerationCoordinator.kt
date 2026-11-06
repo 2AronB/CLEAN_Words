@@ -13,7 +13,6 @@ data class GenerationRequest(
     val attemptId: String,
     val policy: String,
     val recentSignatures: Set<String> = emptySet(),
-    val starterOrdinal: Int = 0,
 )
 
 sealed interface GenerationOutcome {
