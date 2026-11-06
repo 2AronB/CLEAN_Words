@@ -5,6 +5,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 import dev.clean.words.games.bee.BeeOpening
+import dev.clean.words.games.bee.BeePuzzle
+import dev.clean.words.games.bee.BeeRules
 import dev.clean.words.games.bee.BeeState
 
 enum class PuzzleMode { DAILY, EXTRA }
@@ -72,6 +74,12 @@ object AttemptRules {
             }
             if (after.ended) require(before.found == after.found && before.acceptedOrder.orEmpty() == after.acceptedOrder.orEmpty()) {
                 "Bee can only reveal answers after saving the current words"
+            }
+            if (after.hintWord != before.hintWord) {
+                val expected = BeeRules.revealHint(BeePuzzle.from(attempt.puzzle), before)
+                require(expected != before && after == expected.copy(editRevision = after.editRevision)) {
+                    "Bee can reveal one hint after both milestones"
+                }
             }
             if (attempt.puzzle.data["scoringVersion"] in setOf(BeeOpening.SCORING, BeeOpening.COMMON_SCORING)) {
                 val oldOrder = before.acceptedOrder.orEmpty()

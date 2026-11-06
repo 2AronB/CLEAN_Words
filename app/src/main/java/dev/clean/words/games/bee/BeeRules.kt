@@ -125,14 +125,16 @@ class BeeInputBuffer(initial: BeeState, private val ordered: Boolean = initial.s
 
 data class BeeState(val found: Set<String> = emptySet(), val entry: String = "", val message: String = "",
     val acceptedOrder: List<String>? = null, val statePolicy: String? = null, val decodeError: String? = null,
-    val originalMap: Map<String, String>? = null, val editRevision: Long = 0, val ended: Boolean = false) {
+    val originalMap: Map<String, String>? = null, val editRevision: Long = 0, val ended: Boolean = false,
+    val hintWord: String? = null) {
     fun toMap(): Map<String, String> {
         originalMap?.let { return it }
         val encoded = if (statePolicy != null || acceptedOrder != null) mapOf(
             "statePolicy" to (statePolicy ?: ""), "acceptedOrder" to acceptedOrder.orEmpty().joinToString(","),
             "entry" to entry, "message" to message, "editRevision" to editRevision.toString())
         else mapOf("found" to found.sorted().joinToString(","), "entry" to entry, "message" to message)
-        return if (ended) encoded + ("ended" to "true") else encoded
+        val withEnd = if (ended) encoded + ("ended" to "true") else encoded
+        return hintWord?.let { withEnd + ("hintWord" to it) } ?: withEnd
     }
     companion object {
         fun from(state: Map<String, String>): BeeState {
@@ -149,7 +151,8 @@ data class BeeState(val found: Set<String> = emptySet(), val entry: String = "",
                 else -> null
             }
             return BeeState(if (ordered) order?.toSet() ?: oldFound else oldFound, state["entry"].orEmpty(), state["message"].orEmpty(),
-                order, state["statePolicy"], error, if (error != null) state.toMap() else null, revision ?: 0, state["ended"] == "true")
+                order, state["statePolicy"], error, if (error != null) state.toMap() else null, revision ?: 0,
+                state["ended"] == "true", state["hintWord"])
         }
     }
 }
@@ -189,6 +192,20 @@ object BeeRules {
     fun end(puzzle: BeePuzzle, state: BeeState): BeeState =
         if (state.ended || stateErrors(puzzle, state).isNotEmpty() || validate(puzzle).isNotEmpty()) state
         else state.copy(entry = "", message = "", ended = true)
+
+    internal fun commonMilestonesMet(puzzle: BeePuzzle, state: BeeState): Boolean =
+        puzzle.commonOpening && state.found.size >= puzzle.wordTarget &&
+            state.found.count { it in puzzle.commonWords } >= BeeOpening.LENGTH
+
+    fun availableHint(puzzle: BeePuzzle, state: BeeState): String? {
+        if (state.ended || state.hintWord != null || !commonMilestonesMet(puzzle, state)) return null
+        return (puzzle.commonWords - state.found).minWithOrNull(compareByDescending<String> { it.length }.thenBy { it })
+    }
+
+    fun revealHint(puzzle: BeePuzzle, state: BeeState): BeeState {
+        val word = availableHint(puzzle, state) ?: return state
+        return if (stateErrors(puzzle, state).isEmpty()) state.copy(hintWord = word) else state
+    }
 
     fun submit(puzzle: BeePuzzle, state: BeeState, submitted: String = state.entry): BeeState {
         if (state.ended) return state

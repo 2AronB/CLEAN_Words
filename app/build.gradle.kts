@@ -9,8 +9,8 @@ android {
         applicationId = "dev.clean.words"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.8.0-word-steps"
+        versionCode = 9
+        versionName = "0.8.1-bee-hint"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }

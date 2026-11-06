@@ -100,6 +100,9 @@ object BeeOpening {
             if (order.toSet() != state.found) add("Ordered submissions disagree with found words")
             if (order.any { BeeRules.wordError(board, it) != null }) add("Unknown or invalid ordered submission")
         }
+        state.hintWord?.let { word ->
+            if (word !in board.commonWords || !BeeRules.commonMilestonesMet(board, state)) add("Invalid saved common-word hint")
+        }
     }
 
     fun progress(board: BeePuzzle, state: BeeState): BeeOpeningProgress {

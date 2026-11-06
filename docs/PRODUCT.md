@@ -1,3 +1,10 @@
+## Speling Bee post-score hint — 2026-11-05
+
+**Show hint** is available on common-word scoring puzzles once the opening
+score is recorded and the word goal is reached. It reveals one longest
+remaining common word per attempt. The hint is saved and the player can submit
+the word normally. End still reveals the full remaining list.
+
 ## Play controls, clue challenge and Word Steps — 2026-11-05
 
 - Speling Bee's **Shuffle letters** rearranges the outer six tiles while retaining

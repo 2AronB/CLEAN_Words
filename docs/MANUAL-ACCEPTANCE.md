@@ -1,3 +1,11 @@
+# Speling Bee hint phone check
+
+Install `artifacts/CLEAN-Words-bee-hint-debug.apk` over the existing app. In a
+common-word scoring puzzle, find ten common words and reach the word goal in
+either order. Check that **Show hint** is locked until both are done. Tap it and
+verify that one missed common word appears and the draft and results stay put.
+Reopen the puzzle to see the same hint. Submit it as a normal word if desired.
+
 # Play controls, Crossita and Word Steps phone batch
 
 Update the existing app using `artifacts/CLEAN-Words-word-steps-debug.apk`.

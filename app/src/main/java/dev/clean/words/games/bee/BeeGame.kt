@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -135,10 +137,27 @@ object BeeGame : GameModule {
             Honeycomb(board.center, outerLetters, enabled) { letter ->
                 edit { it.copy(entry = (it.entry + letter).take(32), message = "") }
             }
-            OutlinedButton(enabled = enabled, modifier = Modifier.align(Alignment.CenterHorizontally), onClick = {
-                val shuffled = outerLetters.toList().shuffled().joinToString("")
-                outerLetters = if (shuffled == outerLetters) shuffled.drop(1) + shuffled.first() else shuffled
-            }) { Text("Shuffle letters") }
+            val availableHint = BeeRules.availableHint(board, progress)
+            Row(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(enabled = enabled, onClick = {
+                    val shuffled = outerLetters.toList().shuffled().joinToString("")
+                    outerLetters = if (shuffled == outerLetters) shuffled.drop(1) + shuffled.first() else shuffled
+                }) { Text("Shuffle letters") }
+                if (board.commonOpening) {
+                    OutlinedButton(enabled = enabled && availableHint != null,
+                        onClick = { edit { BeeRules.revealHint(board, it) } }) { Text("Show hint") }
+                }
+            }
+            if (board.commonOpening) {
+                val hint = progress.hintWord
+                Text(when {
+                    hint != null -> "Hint: $hint"
+                    opening?.recorded != true || !goalReached -> "Hint unlocks after the opening score and word goal."
+                    availableHint == null -> "You found all the common words."
+                    else -> "Reveal one of the longest common words left."
+                }, style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
             OutlinedTextField(value = progress.entry, onValueChange = { value ->
                 edit { it.copy(entry = value.uppercase(Locale.ROOT).filter { c -> c in 'A'..'Z' }.take(32), message = "") }
             }, enabled = enabled, singleLine = true, label = { Text("Your word") },

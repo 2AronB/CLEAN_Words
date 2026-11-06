@@ -1,3 +1,18 @@
+## Speling Bee post-score hint — 2026-11-05
+
+- Offline assembly, lint and all 200 JVM tests passed. The hint regression covers
+  each milestone alone, both together, selection by length, exhaustion, End,
+  rejection of a replacement hint, result/draft preservation and save round-trip.
+- Offline emulator 5556 updated from code 8 with `install -r`. Existing save bytes
+  were identical immediately after install. Six Bee regressions passed in the
+  first run. The hint UI check initially timed out locating text below the board.
+  After correcting the test scroll, the same app APK passed the focused check in
+  14.62 seconds, including unlocking, revealing and recreating the activity.
+- The delivered APK matches the tested APK and the previous signing certificate.
+  `artifacts/CLEAN-Words-bee-hint-debug.apk`, 12,860,158 bytes, SHA-256
+  `f6faa99e7b9d046572d75a842c1cdd9270e6dd2329185734f8d7475dfcba8b26`.
+  Physical-phone check remains open.
+
 ## Play controls, Crossita and Word Steps — 2026-11-05
 
 - 199 JVM tests passed. The new tWordle tests cover locks, internal draft holes,

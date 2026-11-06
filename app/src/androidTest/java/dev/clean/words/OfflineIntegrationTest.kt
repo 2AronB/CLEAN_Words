@@ -386,6 +386,62 @@ class OfflineIntegrationTest {
         }
     }
 
+    @Test fun beeHintUnlocksAfterBothMilestonesAndReopensWithTheSameWord() {
+        val disk = AtomicLibraryStore(File(context.filesDir, "play-library"))
+        val engine = OfflinePuzzleGeneration { path -> context.assets.open(path).bufferedReader().use { it.readText() } }
+        val now = Instant.now()
+        val zone = java.time.ZoneId.systemDefault()
+        val date = AttemptRules.puzzleDate(now, zone)
+        val record = (0L..20L).asSequence().map { seed ->
+            val request = GenerationRequest("bee", PuzzleMode.EXTRA, date, seed, "hint-fixture", engine.policy("bee"))
+            (engine.generate(request) { false } as GenerationOutcome.Ready).puzzle
+        }.first { record ->
+            val board = BeePuzzle.from(record)
+            board.commonWords.size > 10 && (board.validWords - board.commonWords).size >= board.wordTarget
+        }.copy(title = "Bee hint test ${now.toEpochMilli()}")
+        val board = BeePuzzle.from(record)
+        val library = requireNotNull(disk.load().library)
+        val attempt = AttemptRules.createSnapshot(library, BeeGame, PuzzleMode.EXTRA, record, now, zone)
+        val shortCommon = board.commonWords.sortedBy(String::length).take(10)
+        val goalOnly = ((board.validWords - board.commonWords).take(board.wordTarget) + shortCommon.take(9))
+            .fold(BeeState()) { state, word -> BeeRules.submit(board, state, word) }
+        val before = AttemptRules.update(attempt, goalOnly.toMap(), BeeGame, now)
+        disk.save(AttemptRules.upsert(library, before))
+        fun saved() = disk.load().library!!.attempts.single { it.id == attempt.id }
+        fun showHintText(text: String) {
+            repeat(12) { step ->
+                instrumentation.waitForIdleSync()
+                if (android.os.Build.VERSION.SDK_INT >= 33) instrumentation.uiAutomation.clearCache()
+                if (has(text, exact = true)) return
+                scroll(backward = step >= 6)
+                SystemClock.sleep(300)
+            }
+            assertTrue("Hint text was not visible: $text", has(text, exact = true))
+        }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            eventually("home") { has("A little word time.") }
+            click("Speling Bee")
+            click("Additional-play history")
+            click(record.title, exact = true)
+            eventually("hint fixture opened at nine common words") { has("Common opening 9/10") }
+            showHintText("Hint unlocks after the opening score and word goal.")
+            assertNull(saved().state["hintWord"])
+            setWordField(shortCommon.last())
+            click("Enter word", exact = true)
+            eventually("both milestones reached") { AttemptPresentation.inspect(saved()).opening?.recorded == true }
+            val scored = saved()
+            val expected = requireNotNull(BeeRules.availableHint(board, BeeState.from(scored.state)))
+            click("Show hint", exact = true)
+            eventually("hint saved") { saved().state["hintWord"] == expected }
+            showHintText("Hint: $expected")
+            assertEquals(scored.result, saved().result)
+            assertEquals(scored.completedAt, saved().completedAt)
+            scenario.recreate()
+            eventually("hint fixture reopened") { has("Common opening:") }
+            showHintText("Hint: $expected")
+        }
+    }
+
     private fun setWordField(word: String) {
         fun editable(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
             if (node == null) return null

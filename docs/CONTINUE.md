@@ -1,3 +1,19 @@
+# Speling Bee post-score hint — delivered 2026-11-05
+
+Owner authorized a hint for a longer common word only after both scored milestones.
+Use the frozen common list on common-word scoring boards. Reveal one longest
+unfound word per attempt with alphabetical ties. Keep it in saved state without
+submitting it. Offline build and lint passed. All 200 JVM tests and seven Bee
+Android cases passed across the regression run and a focused rerun after a test
+scroll correction. Existing emulator save bytes matched after the code 8 to 9
+update. See [verification](VERIFICATION.md).
+
+APK `artifacts/CLEAN-Words-bee-hint-debug.apk`, 0.8.1-bee-hint / versionCode 9.
+SHA-256 `f6faa99e7b9d046572d75a842c1cdd9270e6dd2329185734f8d7475dfcba8b26`.
+Exact next action: install in place and open a common-word scoring puzzle. Record
+the opening and reach the word goal, then tap **Show hint** beside Shuffle. The
+[phone check](MANUAL-ACCEPTANCE.md) remains open.
+
 # Play controls, clue challenge and Word Steps — 2026-11-05
 
 Owner prioritized challenge and play controls over calendar navigation. Authorized
