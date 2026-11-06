@@ -1,3 +1,24 @@
+# Play controls, Crossita and Word Steps phone batch
+
+Update the existing app using `artifacts/CLEAN-Words-word-steps-debug.apk`.
+Try the new controls and puzzles in airplane mode.
+
+1. **Speling Bee:** type part of a word and tap **Shuffle letters**. Check that
+   the outer tiles move and that the center, typed letters and score stay put.
+   Finish the word with the shuffled tiles and check that it is credited once.
+2. **tWordle:** tap two or more green tiles from a submitted guess. Type through
+   the open positions. Try Clear, Delete and unlocking a tile, then close and
+   reopen midway through another guess. Check that the saved locks and draft
+   match the board. Solve using a locked letter in the last position if possible.
+3. **Crossita:** start several puzzles with **Another puzzle**. For clues that
+   stall you, record the clue, answer, and which crossing made it click. Compare
+   whether the new clue wording hits the desired challenge. Reopen an old board
+   from history and confirm its clue text matches the saved puzzle.
+4. **Word Steps:** try a four-step and a five-step puzzle. Attempt a word that
+   changes two letters, undo a valid step, and ask for a hint after taking a
+   detour. Reopen from history and finish. Check steps, target and hint use on
+   the result and in **Scores & trends**.
+
 # Scores and replayability phone batch — pending
 
 Install `artifacts/CLEAN-Words-scores-debug.apk` over the existing app. Use

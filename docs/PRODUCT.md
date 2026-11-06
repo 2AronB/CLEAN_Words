@@ -1,3 +1,18 @@
+## Play controls, clue challenge and Word Steps — 2026-11-05
+
+- Speling Bee's **Shuffle letters** rearranges the outer six tiles while retaining
+  the center, current entry and score.
+- tWordle lets the player tap a green tile to lock its letter into that column for
+  later guesses. Input, Clear and Delete act on editable slots. Tapping a locked
+  tile unlocks it. Locks and in-progress guesses survive reopening the attempt.
+- New Crossita clues use familiar contexts, phrases and indirect descriptions so
+  crossings can help resolve them. Started puzzles keep the clue text they saved.
+- Word Steps asks the player to change one letter at a time between two five-letter
+  words. Each step uses the selected vocabulary. A shortest-path search qualifies
+  the generated pairs at four or five steps. The player may take longer, undo a
+  step or request a next-step hint. The game tracks steps and hint use and works
+  offline in daily and additional play.
+
 ## Scores and replayability update — 2026-11-05
 
 - Speling Bee offers **End puzzle**. Confirmation closes the puzzle and shows all

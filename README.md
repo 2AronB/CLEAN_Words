@@ -1,6 +1,6 @@
 # CLEAN Words
 
-An offline Android word-game suite with five games, daily and additional puzzles,
+An offline Android word-game suite with six games, daily and additional puzzles,
 local history, and per-game scores and trends.
 
 ## Run
@@ -32,7 +32,7 @@ connected. Actual checks/results: [VERIFICATION](docs/VERIFICATION.md).
 
 ## What is included
 
-tWordle, Connektions, Speling Bee, Stranded and Crossita generate puzzles on the
+tWordle, Connektions, Speling Bee, Stranded, Crossita and Word Steps generate puzzles on the
 device from finite content banks. Dailies change at 6 a.m. local phone time. Started
 dailies remain in the calendar and additional attempts have their own history.
 

@@ -1,6 +1,7 @@
 package dev.clean.words.games.wordish
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import dev.clean.words.ui.GameActions
 import kotlinx.coroutines.delay
 import androidx.compose.material3.Text
@@ -59,6 +63,9 @@ object WordishGame : GameModule {
         val result = result(puzzle, live)
         val active = enabled && result.status == PlayStatus.IN_PROGRESS
         val keyboard = WordishRules.keyboardFeedback(puzzle, live)
+        val locks = WordishRules.lockedLetters(puzzle, live)
+        val draft = WordishRules.draftCells(puzzle, live)
+        val canEditLetters = WordishRules.hasEditableLetters(puzzle, live)
         val darkText = Color(0xFF24332E)
         fun color(mark: LetterFeedback?) = when (mark) {
             LetterFeedback.CORRECT -> Color(0xFF99D8A5)
@@ -75,19 +82,33 @@ object WordishGame : GameModule {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(description)
             Text("✓ correct place   ~ elsewhere   × absent", style = MaterialTheme.typography.bodySmall)
+            if (active && guesses.isNotEmpty()) {
+                Text("Tap a green tile to lock it. Tap a locked letter to unlock it.", style = MaterialTheme.typography.bodySmall)
+            }
             for (row in 0 until WordishRules.attempts) {
-                val word = guesses.getOrNull(row) ?: if (row == guesses.size) WordishRules.draft(live) else ""
+                val draftRow = row == guesses.size && result.status == PlayStatus.IN_PROGRESS
+                val word = guesses.getOrNull(row) ?: if (draftRow) draft else ""
                 val feedback = guesses.getOrNull(row)?.let { WordishRules.feedback(WordishRules.answer(puzzle), it) }
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
                     for (i in 0..4) {
                         val shown = revealingRow != row || i < revealedColumns
                         val mark = feedback?.get(i)?.takeIf { shown }
-                        val background by animateColorAsState(color(mark), tween(220), label = "tile-color")
+                        val draftLocked = draftRow && i in locks
+                        val letter = word.getOrNull(i)?.takeIf { it != '_' } ?: ' '
+                        val lockAction = if (i in locks) "Unlock $letter in column ${i + 1}" else "Lock $letter in column ${i + 1}"
+                        val lockControl = if (active && (mark == LetterFeedback.CORRECT || draftLocked)) {
+                            Modifier.clickable(role = Role.Button, onClickLabel = lockAction) {
+                                dispatch { WordishRules.toggleLock(puzzle, it, i) }
+                            }.semantics { contentDescription = lockAction }
+                        } else Modifier
+                        val tileColor = if (draftLocked) color(LetterFeedback.CORRECT) else color(mark)
+                        val background by animateColorAsState(tileColor, tween(220), label = "tile-color")
                         val rotation by animateFloatAsState(if (shown) 0f else 85f, tween(210), label = "tile-reveal")
                         Box(modifier = Modifier.weight(1f).heightIn(min = 52.dp)
                             .graphicsLayer { rotationX = rotation; cameraDistance = 12 * density }
-                            .background(background, MaterialTheme.shapes.small).padding(4.dp), contentAlignment = Alignment.Center) {
-                            Text("${word.getOrNull(i) ?: ' '}${mark?.let { "\n${it.symbol}" } ?: ""}", color = darkText, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+                            .background(background, MaterialTheme.shapes.small).then(lockControl).padding(4.dp), contentAlignment = Alignment.Center) {
+                            val indicator = if (draftLocked) "\n🔒" else mark?.let { "\n${it.symbol}" }.orEmpty()
+                            Text("$letter$indicator", color = darkText, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -111,7 +132,7 @@ object WordishGame : GameModule {
                         if (WordishRules.guesses(next).size > guesses.size) { revealingRow = guesses.size; revealedColumns = 0 }
                         live = next; onChange(next)
                     }, onDelete = { dispatch { WordishRules.delete(puzzle, it) } }, enabled = active,
-                    clearEnabled = WordishRules.draft(live).isNotEmpty(), deleteEnabled = WordishRules.draft(live).isNotEmpty())
+                    clearEnabled = canEditLetters, deleteEnabled = canEditLetters)
             }
             live["message"]?.takeIf { it.isNotBlank() }?.let { Text(it) }
             Text(result.summary, fontWeight = if (result.status == PlayStatus.IN_PROGRESS) FontWeight.Normal else FontWeight.Bold)

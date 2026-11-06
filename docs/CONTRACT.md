@@ -1,3 +1,18 @@
+## Play controls, Crossita and Word Steps — 2026-11-05
+
+Bee outer tile order is presentation state. Only the position of the six outer
+tiles changes. tWordle saves optional column locks and supports drafts with
+internal holes as well as legacy uppercase prefixes. A lock is valid only when
+a submitted guess proves that column green. Both controls keep the original
+game and puzzle IDs. Crossita changes the bank pin for new starts and retains
+the saved clue text of every started board.
+
+Word Steps uses the existing offline generation and save lanes, with recent
+exclusion keyed by the unordered endpoint pair. Each snapshot pins endpoints,
+par and the original vocabulary and suggestion policy. Future vocabulary changes
+must preserve the pinned bank for existing attempts. In game history, the step
+count measures the final route and the hint flag records whether a hint was used.
+
 ## Scores and replayability extension — 2026-11-05
 
 Bee `bee-common-opening10-v4` snapshots freeze accepted, goal and common word

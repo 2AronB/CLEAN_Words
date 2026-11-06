@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -56,6 +57,7 @@ object BeeGame : GameModule {
         onChange: (Map<String, String>) -> Unit,
     ) {
         val board = remember(puzzle) { BeePuzzle.from(puzzle) }
+        var outerLetters by rememberSaveable(puzzle.id) { mutableStateOf(board.letters.filter { it != board.center }) }
         val input = remember(puzzle.id) { BeeInputBuffer(BeeState.from(state), ordered = board.opening) }
         var progress by remember(puzzle.id) { mutableStateOf(input.current) }
         var confirmEnd by remember(puzzle.id) { mutableStateOf(false) }
@@ -130,9 +132,13 @@ object BeeGame : GameModule {
                     }
                 }
             }
-            Honeycomb(board, enabled) { letter ->
+            Honeycomb(board.center, outerLetters, enabled) { letter ->
                 edit { it.copy(entry = (it.entry + letter).take(32), message = "") }
             }
+            OutlinedButton(enabled = enabled, modifier = Modifier.align(Alignment.CenterHorizontally), onClick = {
+                val shuffled = outerLetters.toList().shuffled().joinToString("")
+                outerLetters = if (shuffled == outerLetters) shuffled.drop(1) + shuffled.first() else shuffled
+            }) { Text("Shuffle letters") }
             OutlinedTextField(value = progress.entry, onValueChange = { value ->
                 edit { it.copy(entry = value.uppercase(Locale.ROOT).filter { c -> c in 'A'..'Z' }.take(32), message = "") }
             }, enabled = enabled, singleLine = true, label = { Text("Your word") },
@@ -259,8 +265,8 @@ private val hexagon = GenericShape { size, _ ->
 }
 
 @Composable
-private fun Honeycomb(board: BeePuzzle, enabled: Boolean, onLetter: (Char) -> Unit) {
-    val letters = listOf(board.center) + board.letters.filter { it != board.center }.toList()
+private fun Honeycomb(center: Char, outerLetters: String, enabled: Boolean, onLetter: (Char) -> Unit) {
+    val letters = center + outerLetters
     val locations = remember { BeeGeometry.positions(6) }
     val colors = listOf(Color(0xFFFFD56B), Color(0xFFB9C8FF), Color(0xFFC5EBC6), Color(0xFFFFC3D4),
         Color(0xFFC7DDF6), Color(0xFFD8C2F0), Color(0xFFFFD4AF))

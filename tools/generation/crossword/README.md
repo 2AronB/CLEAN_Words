@@ -1,12 +1,18 @@
 # Original crossword inputs
 
-`pilot.tsv` is the authoritative original editorial source: uppercase answer and
-two tab-separated original clues using the same intended sense. It consolidates
+`moderate.tsv` supplies two new context clues for every answer in `pilot.tsv`.
+The build checks that both sheets contain exactly the same answer set and keeps
+the original answer order. It rejects reused and duplicate variants, as well as
+clues containing the exact answer as a whole word. The revision keeps 394 words
+and all 32 grid masks. The 788 new clues use familiar scenes, phrases and modest
+wordplay. The intended increase in difficulty still needs player feedback.
+
+`pilot.tsv` records the original clues and answer order. It consolidates
 the initial `base.tsv`, `root-five.tsv` and `root-short.tsv` working drafts,
 deduplicating answer texts and correcting AGO/ACORN/ALBUM wording. The drafts are
-historical authoring material, not separately loaded runtime banks.
+historical authoring material. Only the compiled revision is used for new puzzles.
 
-Original CLEAN Words AI-authored content, 2026-10-26. No external clue resource,
+Original CLEAN Words AI-authored content, revised 2026-11-05. No external clue resource,
 publisher puzzle, scraper, external SDK, permission or runtime service is used.
 No third-party attribution license is required; the app credits still disclose
 this original finite pilot and its lack of human editorial review. Original

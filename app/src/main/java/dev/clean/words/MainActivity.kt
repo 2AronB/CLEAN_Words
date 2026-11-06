@@ -40,6 +40,7 @@ import dev.clean.words.games.connections.ConnectionsGame
 import dev.clean.words.games.crossword.CrosswordGame
 import dev.clean.words.games.strands.StrandsGame
 import dev.clean.words.games.wordish.WordishGame
+import dev.clean.words.games.wordsteps.WordStepsGame
 import dev.clean.words.ui.StatsScreen
 import java.io.File
 import java.time.Instant
@@ -49,7 +50,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 object GameRegistry {
-    val games: List<GameModule> = listOf(WordishGame, ConnectionsGame, BeeGame, StrandsGame, CrosswordGame)
+    val games: List<GameModule> = listOf(WordishGame, ConnectionsGame, BeeGame, StrandsGame, CrosswordGame, WordStepsGame)
     fun get(id: String) = games.first { it.id == id }
     fun contentErrors() = games.flatMap { game ->
         val counts = if (game.puzzles.size < 10) listOf("${game.title} needs ten samples") else emptyList()
@@ -175,15 +176,15 @@ private fun CleanWords(session: AppSession, readAsset: (String) -> String) {
                     when (page) {
                         "home" -> {
                             Text(today.format(DateTimeFormatter.ofPattern("EEEE, MMMM d")), style = MaterialTheme.typography.titleMedium)
-                            Text("Five small challenges. No noise. Daily puzzles change at 6 a.m. on your phone.")
+                            Text("Six small challenges. No noise. Daily puzzles change at 6 a.m. on your phone.")
                             GameRegistry.games.forEachIndexed { index, module ->
                                 val saved = AttemptRules.daily(session.library, module, today)
                                 val cardColor = listOf(Color(0xFFC7EAC6), Color(0xFFFFE398), Color(0xFFFFD2A1),
-                                    Color(0xFFBDE7F4), Color(0xFFDBC8FF))[index]
+                                    Color(0xFFBDE7F4), Color(0xFFDBC8FF), Color(0xFFF4CCE3))[index]
                                 Card(onClick = { gameId = module.id; navigate("hub") }, modifier = Modifier.fillMaxWidth().animateContentSize(tween(220)),
                                     colors = CardDefaults.cardColors(containerColor = cardColor, contentColor = Color(0xFF2D2938))) {
                                     Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(listOf("W", "••", "B", "S", "+")[index],
+                                        Text(listOf("W", "••", "B", "S", "+", "↗")[index],
                                             style = MaterialTheme.typography.headlineMedium,
                                             color = Color(0xFF594168), modifier = Modifier.width(48.dp))
                                         Column(Modifier.weight(1f)) {
@@ -199,7 +200,7 @@ private fun CleanWords(session: AppSession, readAsset: (String) -> String) {
                                 .semantics { contentDescription = "Calendar & history" }) { Text("Calendar & history") }
                             OutlinedButton(onClick = { navigate("stats") }, modifier = Modifier.fillMaxWidth()) { Text("Scores & trends") }
                             TextButton(onClick = { navigate("credits") }) { Text("Credits & sources") }
-                            Text("All five games generate puzzles on this device from finite banks.",
+                            Text("All six games generate puzzles on this device from finite banks.",
                                 style = MaterialTheme.typography.bodySmall)
                         }
                         "hub" -> {
@@ -207,7 +208,7 @@ private fun CleanWords(session: AppSession, readAsset: (String) -> String) {
                             Text("Daily · ${today.format(DateTimeFormatter.ofPattern("MMM d"))}", style = MaterialTheme.typography.headlineMedium)
                             Text("Generated offline from a finite word bank. Saved dailies keep their original puzzle.")
                             if (gameId == "bee") Text("New puzzles: your first ten common words set a score against the best ten common words on the board. Every valid word advances the word goal. End puzzle reveals the words you missed.")
-                            if (gameId == "crossword") Text("New puzzles use varied 7×7 layouts. Today’s saved 5×5 stays unchanged; choose Another puzzle to try the larger grids now. Clue quality and challenge still need your feedback.")
+                            if (gameId == "crossword") Text("New puzzles use varied 7×7 layouts with more indirect clues. Choose Another puzzle to try the new clues.")
                             if (gameId == "connections") Text("Boards include tempting partial connections across the four solution groups. Categories and ambiguity still need player review; this is a small provisional relationship bank.")
                             if (gameId == "strands") Text("New boards draw from 20 original themes. Themes may recur with different words and routes.")
                             val currentProgress = current?.let { AttemptPresentation.inspect(it) }
@@ -434,13 +435,15 @@ private fun CreditsScreen(readAsset: (String) -> String) {
     Text("Connektions composes boards offline from 20 original AI-authored categories and five decoy relationships, with two deliberate three-word near-matches and checks against competing solutions in the recorded relationship model. These are provisional drafts with zero human reviews; this model cannot capture every possible interpretation. Category variety is limited. No published puzzle archive or external relationship dataset was used; no first-run download. Existing saved boards keep their exact content.")
     Text("Crossita fills varied 7×7 layouts offline from an original AI-authored clue and answer pilot. Clues, dimensions and answers are saved with each puzzle; older 5×5 games keep their exact content. The finite pilot has no human fairness or difficulty review, and some answers recur. No published puzzle archive, external clue dataset or first-run download is used.")
     Text("Stranded generates layouts from 20 original draft themes and 201 word sets. Each board saves its clue, words and routes. Theme fairness still needs player review.")
+    Text("Word Steps uses the selected tWordle answer list. The app links words that differ by one letter and checks the shortest route before offering a puzzle. The same wordfreq and WordNet credits apply to this vocabulary.")
     Text("Built with Kotlin, AndroidX, Jetpack Compose and Material 3. No ads, accounts, analytics or required internet.")
 }
 
 private fun helpFor(id: String): String = when (id) {
-    "wordish" -> "Guess a five-letter word in six tries. ✓ means correct place, ~ means elsewhere, × means absent. Repeated letters are counted only as often as they occur in the answer. Invalid words do not consume a guess."
+    "wordish" -> "Guess a five-letter word in six tries. ✓ means correct place, ~ means elsewhere, × means absent. Tap a green tile to lock that letter in future guesses. Tap the locked letter in your current guess to unlock it. Type through the remaining spaces. Invalid words do not consume a guess."
     "connections" -> "Select four words with a shared connection. Find all four groups. Four distinct incorrect guesses end the puzzle. Repeating the same incorrect group does not cost another mistake."
-    "bee" -> "Make words of four or more letters using the seven letters, always including the center. Letters may repeat. On new boards, your first ten distinct common words set a score against the best ten common words. Each valid word advances the separate word goal and earns points. Four letters earn 1 point, longer words earn their length, and using all seven letters adds 7. You can keep playing after reaching the goal or recording the score. End puzzle saves your result and reveals the words you missed. Older boards use the scoring rules shown on their puzzle."
+    "bee" -> "Make words of four or more letters using the seven letters, always including the center. Letters may repeat. Shuffle letters rearranges the six outer tiles. On new boards, your first ten distinct common words set a score against the best ten common words. Each valid word advances the separate word goal and earns points. Four letters earn 1 point, longer words earn their length, and using all seven letters adds 7. You can keep playing after reaching the goal or recording the score. End puzzle saves your result and reveals the words you missed. Older boards use the scoring rules shown on their puzzle."
     "strands" -> "Find themed words along neighboring letters, including diagonals. A cell can be used once and found words cannot overlap. One spanning answer joins opposite edges. Tap letters, then Enter. Clear cancels the current path; Delete steps back. A route that blocks the remaining words is rejected without erasing prior play. Undo remains available for older routes."
+    "wordsteps" -> "Change one letter at a time to turn the starting word into the target. Each step must be a word from the game's five-letter vocabulary. Aim for the shortest possible route, or take extra steps as needed. Undo a step to try a different route. A hint gives one step toward the target from your current word."
     else -> "New puzzles use varied 7×7 grids; saved 5×5 puzzles keep their original size. Fill Across and Down answers. Crossing answers share a cell. Finishing a word advances to the next clue without checking it. Delete clears and moves backward. Use the built-in keyboard, or choose the phone keyboard. Check is optional and records assistance without deleting letters. A full but incorrect grid stays unfinished."
 }

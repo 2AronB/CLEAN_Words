@@ -52,6 +52,7 @@ fun StatsScreen(library: Library, gameId: String, onGame: (String) -> Unit) {
         "wordish" -> "Guesses to solve" to "Successful puzzles only. Shorter bars mean fewer guesses."
         "connections" -> "Groups found" to "Groups found out of four when a puzzle finishes."
         "strands" -> "Theme words found" to "Share of theme words found in each recent puzzle."
+        "wordsteps" -> "Steps to solve" to "Full bars reached the target in the fewest steps. The second color marks solves that used a hint."
         else -> "Crossita solves" to "Each bar is a solve. The second color marks puzzles where Check was used."
     }
     OutlinedCard(Modifier.fillMaxWidth()) {

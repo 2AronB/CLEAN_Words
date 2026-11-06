@@ -1,3 +1,24 @@
+# Play controls, clue challenge and Word Steps — 2026-11-05
+
+Owner prioritized challenge and play controls over calendar navigation. Authorized
+Bee outer-letter shuffle, tWordle green-position locks, moderately indirect Crossita
+clues and one offline algorithmically generated game. The new game is Word Steps,
+a five-letter ladder with a shortest-path target and an optional next-step hint.
+Bee shuffle rearranges the six outer tiles and keeps the draft. tWordle locks are
+stored with each attempt and stay across guesses. New Crossita boards have 788
+revised clues for the same 394 answers. Word Steps qualifies 9,499 pairs using a
+graph of the existing tWordle answer list. Existing scores, puzzle snapshots and
+offline requirements apply.
+
+199 JVM tests and offline assembly/lint passed. Code 7 to 8 and final code 8
+reinstall on offline project emulator 5556 both retained the exact save bytes.
+APK `artifacts/CLEAN-Words-word-steps-debug.apk`, 0.8.0-word-steps / versionCode 8.
+SHA-256 `0838f35743febd5f73116b4cf50deb3f2e8d1e9d2274f9993b7655e9c9058cde`.
+See [verification](VERIFICATION.md) for Android checks. Exact next action: install
+over the previous version, start **Another puzzle** in Crossita, and play Word
+Steps and the two controls in the [phone batch](MANUAL-ACCEPTANCE.md). Difficulty,
+device comfort and clue fairness need player feedback. Calendar work is deferred.
+
 # Scores and replayability update — delivered 2026-11-05
 
 Owner authorized implementation and integration, prioritized Speling Bee End,
@@ -19,8 +40,13 @@ SHA-256 `53fde1221fe23f88dce2fa02adb022b2c04a0d392cb9ebf0ba8403a09a9aca64`.
 Exact next action: install the APK as an update and choose **Another puzzle** in
 Speling Bee and Stranded. Batch the [phone checks](MANUAL-ACCEPTANCE.md). Actual
 phone comfort, overnight use, and word/theme fairness still need feedback.
-Use [TODO](TODO.md) to prioritize Connektions/Crossita content and difficulty
-after that feedback. Preserve staged source evidence and older test APKs.
+Follow-up scoping checked the calendar navigation, save lane and content reports.
+The first proposed code slice is keeping the selected date/month when returning
+from a saved daily. Reproduce it from a previous month on the project emulator
+before changing navigation. The other slices cover long-history save timing,
+Connektions category variety, and player calibration. See [TODO](TODO.md).
+The follow-up was a source and documentation review. Preserve staged source
+evidence and older test APKs.
 
 # Prior improvement review — 2026-11-05 (historical)
 

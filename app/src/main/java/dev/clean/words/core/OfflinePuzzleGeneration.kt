@@ -7,6 +7,8 @@ import dev.clean.words.generators.crossword.*
 import dev.clean.words.generators.strands.StrandsGenerationResult
 import dev.clean.words.generators.strands.StrandsGenerator
 import dev.clean.words.games.bee.BeeOpening
+import dev.clean.words.games.wordsteps.WordStepsGenerationResult
+import dev.clean.words.games.wordsteps.WordStepsGenerator
 
 /** Small explicit adapters. Loaded/cached on the generation lane, never the input or save lane. */
 class OfflinePuzzleGeneration(private val readAsset: (String) -> String) : PuzzleGenerator {
@@ -16,6 +18,7 @@ class OfflinePuzzleGeneration(private val readAsset: (String) -> String) : Puzzl
     private var connections: ConnectionsGenerator? = null
     private var crossword: CrosswordGenerator? = null
     private var strands: StrandsGenerator? = null
+    private var wordSteps: WordStepsGenerator? = null
 
     companion object {
         val crosswordPolicy = "${CrosswordGenerator.VERSION}|${CrosswordGenerator.POLICY}|${BundledCrosswordBank.version}|${BundledCrosswordBank.contentSha256}|${BundledCrosswordBank.sourceSha256}|7x7|250000-steps|32-candidates"
@@ -30,6 +33,7 @@ class OfflinePuzzleGeneration(private val readAsset: (String) -> String) : Puzzl
         "connections" -> connectionsPolicy
         "crossword" -> crosswordPolicy
         "strands" -> StrandsGenerator.runtimePolicy
+        "wordsteps" -> WordStepsGenerator.runtimePolicy
         else -> "unsupported-game"
     }
 
@@ -39,6 +43,7 @@ class OfflinePuzzleGeneration(private val readAsset: (String) -> String) : Puzzl
         "connections" -> runCatching { ConnectionsGenerator.semanticSignature(puzzle) }.getOrNull()
         "crossword" -> runCatching { CrosswordGenerator.semanticSignature(puzzle) }.getOrNull()
         "strands" -> runCatching { StrandsGenerator.semanticSignature(puzzle) }.getOrNull()
+        "wordsteps" -> WordStepsGenerator.signature(puzzle)
         else -> null
     }
 
@@ -103,6 +108,14 @@ class OfflinePuzzleGeneration(private val readAsset: (String) -> String) : Puzzl
                     StrandsGenerationResult.Cancelled -> GenerationOutcome.Cancelled
                     StrandsGenerationResult.Exhausted -> GenerationOutcome.Unavailable("No fresh Stranded word set is available outside your recent window. Saved puzzles remain available.")
                     is StrandsGenerationResult.SearchLimit -> GenerationOutcome.Unavailable("No Stranded layout qualified within the search limit. Saved puzzles remain available. Try another puzzle for a different layout.")
+                }
+            }
+            "wordsteps" -> {
+                val generator = wordSteps ?: WordStepsGenerator().also { wordSteps = it }
+                when (val result = generator.generate(request.seed, request.recentSignatures, cancelled)) {
+                    is WordStepsGenerationResult.Ready -> GenerationOutcome.Ready(result.puzzle)
+                    WordStepsGenerationResult.Cancelled -> GenerationOutcome.Cancelled
+                    WordStepsGenerationResult.Exhausted -> GenerationOutcome.Unavailable("No fresh Word Steps pair is available outside your recent window. Saved puzzles remain available.")
                 }
             }
             else -> GenerationOutcome.Unavailable("This game has no supported generation policy.")

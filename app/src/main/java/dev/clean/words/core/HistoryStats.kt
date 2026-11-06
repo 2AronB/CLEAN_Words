@@ -38,6 +38,9 @@ data class HistoryStats(val started: Int, val solved: Int, val finished: Int, va
                     ScorePoint(date, value.toFloat() / maximum, "$value/$maximum theme words") else null
                 "crossword" -> if (result.status == PlayStatus.COMPLETED && maximum != null && maximum > 0)
                     ScorePoint(date, 1f, "$maximum letters · ${if (result.assisted) "used Check" else "no Check"}", result.assisted) else null
+                "wordsteps" -> if (result.status == PlayStatus.COMPLETED && value != null && maximum != null && maximum in 1..value)
+                    ScorePoint(date, maximum.toFloat() / value,
+                        "$value steps · target $maximum${if (result.assisted) " · used hint" else ""}", result.assisted) else null
                 else -> null
             }
         }

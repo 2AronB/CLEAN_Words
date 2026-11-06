@@ -1,3 +1,15 @@
+## D-030 — Play controls, more indirect clues and Word Steps
+
+2026-11-05 — Owner prioritized the level of challenge over calendar navigation.
+Authorized Bee outer-letter shuffle, locking tWordle green tiles, harder Crossita
+clues and one new algorithmically generated offline game. Bee shuffle is a visual
+control. tWordle locks are optional and persisted per attempt. Crossita new clue
+wording targets recognizable senses through context and crossings. Preserve
+started clue snapshots. The new game is Word Steps, a five-letter ladder through
+the reviewed tWordle list. Generation checks a shortest route of four or five
+steps. Longer routes are valid and an optional next-step hint marks assistance.
+The difficulty of both games still needs phone playtesting.
+
 ## D-029 — Bee common words, reveal and score history
 
 2026-11-05 — Owner authorized work on content, stability, ease of use and scoring.

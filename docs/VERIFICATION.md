@@ -1,3 +1,32 @@
+## Play controls, Crossita and Word Steps — 2026-11-05
+
+- 199 JVM tests passed. The new tWordle tests cover locks, internal draft holes,
+  unlocking and legacy drafts. Word Steps tests cover all ten starters, 120
+  distinct seeded starts with an independent shortest-path check, hints, undo,
+  longer solutions, cancellation and saved route validation.
+- Word Steps graph audit found 9,499 qualifying unordered pairs. Each is four or
+  five steps apart and has at least two routes at that distance that meet the
+  suggestion policy. See the [content notes](../app/src/main/java/dev/clean/words/games/wordsteps/CONTENT.md).
+- Crossita preparation check reproduced the final asset. All 788 clues changed,
+  and the independent fill check passed all 32 layouts. Each of three 100-seed
+  runs succeeded. The 5×5, 7×7 and 7×7 rolling tests produced 81, 90 and 100
+  distinct fills respectively. Existing snapshots continue to use saved clues.
+- Offline app/test APK assembly and lint passed. Lint retains the prior target
+  SDK warning. The APK contains the exact new clue asset, and its signing
+  certificate matches the version 7 update.
+- A direct emulator tap verified that the Bee outer tiles changed order. The
+  initial Android checks missed the accessibility child nodes carrying the tile
+  descriptions. The updated assertion reads their rendered positions directly.
+- The full Android run passed 15 of 16 tests in 156.879 seconds. After the test
+  selector correction, the remaining six-game UI test passed in 63.253 seconds
+  on the same app APK. It exercises tWordle locking and restored drafts, Bee
+  shuffle with a draft in progress, new Crossita board input, and a Word Steps
+  hint and move retained across recreation. Code 7 to 8 and final app installs
+  were in place on offline project emulator 5556 with exact prior save bytes.
+- The delivered APK is 12,967,796 bytes. SHA-256
+  `0838f35743febd5f73116b4cf50deb3f2e8d1e9d2274f9993b7655e9c9058cde`.
+  Physical phone play, clue difficulty and Word Steps challenge remain unverified.
+
 ## Scores and replayability verification — 2026-11-05
 
 - Offline JVM suite: 189 tests passed. Includes freezing the Bee common-word

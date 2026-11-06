@@ -1,3 +1,22 @@
+# Context-clue revision — 2026-11-05
+
+`crossword-original-moderate-v2` replaces both clue variants for each of the
+394 familiar fills. For example, TABLE can use “What a leaf can make longer in a
+dining room” and APPLE can use “It may be sliced into a tarte Tatin.” Each puzzle
+keeps the exact clues chosen when it started. Starting a new puzzle uses the
+new clue bank.
+
+- All 788 clue texts are distinct and differ from the original bank. The 394
+  answer IDs, words and sense IDs keep the same order. All 32 masks match the
+  original bank exactly.
+- The deterministic preparation check passed. The independent JavaScript fill
+  solver found valid fills for 32 of 32 masks. The original Kotlin qualification
+  below records the earlier bank. The coordinated app run covers the new bank.
+- Source JSON SHA-256 `fc537acca7f16a926a470d68c6546b4cf06a61e8e7447bec38ba65075614c54a`.
+  Canonical typed SHA-256 `8fefc2a1b9741942c5a8b0f112d48ba296d06e2e86b91eca0f3fd8453daab742`.
+- Contextual wording aims for moderate difficulty while preserving familiar
+  vocabulary and the original crossing geometry. Human playtesting remains open.
+
 # Crossword qualification — 2026-10-26
 
 Final source is 394 original AI-authored answers / 788 clues: 211 three-letter,

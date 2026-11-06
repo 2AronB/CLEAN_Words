@@ -7,12 +7,11 @@ Default dimensions are 7×7; a 5×5 profile remains supported for qualification.
 There is no completed-board catalog. Bundled inputs are answer/sense/clue records
 and blank grid masks, filled at request time using crossing constraints.
 
-The original pilot is AI-authored, general American English, and has zero human
-reviews. `tools/generation/crossword/pilot.tsv` is the editorial source. It contains
-two clue approaches for each answer. Some are two ways of describing the same
-sense, not two independent pieces of trivia. Familiarity and difficulty are
-uncalibrated. No external clue corpus, service, license dependency or download is
-used. Original authorship is provenance, not a claim of clue quality certification.
+The AI-authored context-clue revision uses general American English. Its two
+clues per answer live in `tools/generation/crossword/moderate.tsv` and replace
+the original `pilot.tsv` wording for new puzzles. The clues aim for a mix of
+approachable starting points and entries that benefit from crossing letters.
+Player difficulty calibration is pending. The app bundles the bank locally.
 
 Templates span their full dimensions and have connected open cells, both
 directions, minimum three-letter runs and complete clue coverage. Single-cell

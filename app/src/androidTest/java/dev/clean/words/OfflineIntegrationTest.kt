@@ -13,6 +13,7 @@ import dev.clean.words.games.connections.*
 import dev.clean.words.games.crossword.*
 import dev.clean.words.games.strands.*
 import dev.clean.words.games.wordish.*
+import dev.clean.words.games.wordsteps.WordStepsRules
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,7 +26,7 @@ class OfflineIntegrationTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
 
-    @Test fun allFiftyPuzzlesCompleteThroughRulesAndPersistOnAndroid() {
+    @Test fun allStarterPuzzlesCompleteThroughRulesAndPersistOnAndroid() {
         val store = AtomicLibraryStore(File(context.cacheDir, "s1-test-${UUID.randomUUID()}"))
         var library = Library()
         assertEquals(emptyList<String>(), GameRegistry.contentErrors())
@@ -76,13 +77,20 @@ class OfflineIntegrationTest {
                             state = CrosswordRules.enter(board, state, index, letter.toString()); persist(state)
                         } }
                     }
+                    "wordsteps" -> {
+                        var state = emptyMap<String, String>()
+                        requireNotNull(WordStepsRules.shortestRoute(record)).drop(1).forEach { word ->
+                            state = WordStepsRules.submit(record, state, word)
+                            persist(state)
+                        }
+                    }
                 }
                 assertEquals("${game.id}/${record.id}", PlayStatus.COMPLETED, attempt.result.status)
                 assertNotNull(attempt.completedAt)
                 assertEquals(record, store.load().library!!.attempts.first { it.id == attempt.id }.puzzle)
             }
         }
-        assertEquals(50, library.attempts.size)
+        assertEquals(60, library.attempts.size)
         assertTrue(library.attempts.all { it.result.status == PlayStatus.COMPLETED })
     }
 
@@ -97,7 +105,7 @@ class OfflineIntegrationTest {
         assertTrue(context.assets.open("dictionaries/ENABLE-NOTICE.txt").bufferedReader().use { it.readText() }.contains("Public Domain"))
     }
 
-    @Test fun allFiveBoardsNavigateRenderAndSurviveActivityRecreation() {
+    @Test fun allSixBoardsNavigateRenderAndSurviveActivityRecreation() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             // The cold API-37 emulator can show a System UI ANR unrelated to this app.
             if (has("System UI isn't responding")) click("Wait", exact = true)
@@ -105,10 +113,15 @@ class OfflineIntegrationTest {
             GameRegistry.games.forEach { game ->
                 click(game.title)
                 eventually("${game.title} hub") { has("Stay a little longer") }
-                if (has("Play today's puzzle")) click("Play today's puzzle") else click("Continue today's puzzle")
+                val dailyLabel = when {
+                    has("Play today's puzzle") -> "Play today's puzzle"
+                    has("Continue today's puzzle") -> "Continue today's puzzle"
+                    else -> "View today's result"
+                }
+                click(dailyLabel)
                 val boardMarker = when (game.id) {
                     "wordish" -> "correct place"; "connections" -> "Mistakes remaining";
-                    "bee" -> "Center letter:"; "strands" -> "theme words"; else -> "Tap a square or clue"
+                    "bee" -> "Center letter:"; "strands" -> "theme words"; "wordsteps" -> "Target word"; else -> "Tap a square or clue"
                 }
                 eventually("${game.title} actual board") { has(boardMarker) }
                 eventually("game help") { has("Help") }
@@ -137,7 +150,7 @@ class OfflineIntegrationTest {
         }
     }
 
-    @Test fun allFiveGeneratedGamesStartThroughUiAndResumeTheirFrozenContent() {
+    @Test fun allSixGeneratedGamesStartThroughUiAndResumeTheirFrozenContent() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             eventually("home") { has("A little word time.") }
             GameRegistry.games.forEach { game ->
@@ -149,7 +162,7 @@ class OfflineIntegrationTest {
                     else -> "View today's result"
                 }
                 click(dailyLabel)
-                eventually("daily board") { has(when(game.id) {"wordish" -> "correct place"; "bee" -> "Center letter:"; "crossword" -> "Tap a square or clue"; "strands" -> "theme words"; else -> "Mistakes remaining"}) }
+                eventually("daily board") { has(when(game.id) {"wordish" -> "correct place"; "bee" -> "Center letter:"; "crossword" -> "Tap a square or clue"; "strands" -> "theme words"; "wordsteps" -> "Target word"; else -> "Mistakes remaining"}) }
                 instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                 eventually("daily hub") { has("Another puzzle") }
                 click("Another puzzle")
@@ -163,11 +176,37 @@ class OfflineIntegrationTest {
                 val signature = OfflinePuzzleGeneration { "unused" }.signature(game.id, attempt.puzzle)
                 assertNotNull(signature)
                 if (game.id == "wordish") {
-                    "APPLE".forEach { click(it.toString(), exact = true) }
-                    eventually("five-letter input saved") { disk.load().library!!.attempts.first { it.id == attempt.id }.state["draft"] == "APPLE" }
+                    val answer = WordishRules.answer(attempt.puzzle)
+                    val guess = WordishDictionary.words.first { word -> word != answer && word.indices.any { word[it] == answer[it] } }
+                    val green = guess.indices.filter { guess[it] == answer[it] }
+                    guess.forEach { click(it.toString(), exact = true) }
+                    click("Enter", exact = true)
+                    green.forEach { index -> click("Lock ${guess[index]} in column ${index + 1}", exact = true) }
+                    val unlocked = answer.indices.filter { it !in green }
+                    unlocked.take(1).forEach { click(answer[it].toString(), exact = true) }
+                    val filled = green + unlocked.first()
+                    val expected = answer.mapIndexed { index, letter -> if (index in filled) letter else '_' }.joinToString("")
+                    eventually("locked draft persisted") {
+                        val saved = disk.load().library!!.attempts.first { it.id == attempt.id }
+                        WordishRules.draftCells(attempt.puzzle, saved.state) == expected &&
+                            saved.state["locks"] == green.joinToString("")
+                    }
                 } else if (game.id == "bee") {
-                    val word = BeePuzzle.from(attempt.puzzle).goalWords.minBy { it.length }
-                    word.forEach { click(it.toString(), exact = true) }
+                    val board = BeePuzzle.from(attempt.puzzle)
+                    val word = board.goalWords.minBy { it.length }
+                    click(word.first().toString(), exact = true)
+                    eventually("first Bee letter saved") {
+                        BeeState.from(disk.load().library!!.attempts.first { it.id == attempt.id }.state).entry == word.take(1)
+                    }
+                    val before = beeTileOrder(board)
+                    assertEquals(6, before.size)
+                    click("Shuffle letters", exact = true)
+                    eventually("six outer tiles changed order") {
+                        val after = beeTileOrder(board)
+                        if (after.size != 6) { scroll(backward = true); false }
+                        else after.toSet() == before.toSet() && after != before
+                    }
+                    word.drop(1).forEach { click(it.toString(), exact = true) }
                     click("Enter word", exact = true)
                     eventually("generated Bee word accepted and saved") {
                         word in BeeState.from(disk.load().library!!.attempts.first { it.id == attempt.id }.state).found
@@ -195,6 +234,16 @@ class OfflineIntegrationTest {
                     click("Enter", exact = true)
                     eventually("generated theme word accepted and saved") {
                         StrandsState.from(disk.load().library!!.attempts.first { it.id == attempt.id }.state).found.singleOrNull()?.word == first.word
+                    }
+                } else if (game.id == "wordsteps") {
+                    val route = requireNotNull(WordStepsRules.shortestRoute(attempt.puzzle))
+                    assertEquals(attempt.puzzle.data.getValue("par").toInt(), route.size - 1)
+                    click("Show next step", exact = true)
+                    setWordField(route[1])
+                    click("Add step", exact = true)
+                    eventually("Word Steps move and hint saved") {
+                        val saved = disk.load().library!!.attempts.first { it.id == attempt.id }
+                        WordStepsRules.route(attempt.puzzle, saved.state) == route.take(2) && saved.result.assisted
                     }
                 } else {
                     val groups = ConnectionsRules.groups(attempt.puzzle)
@@ -267,7 +316,7 @@ class OfflineIntegrationTest {
             assertTrue(board.commonOpening)
             fun saved() = disk.load().library!!.attempts.first { it.id == attempt.id }
             fun submit(word: String, expectedCount: Int) {
-                enterBeeText(word)
+                setWordField(word)
                 eventually("draft persisted") { BeeState.from(saved().state).entry == word }
                 click("Enter word", exact = true)
                 eventually("accepted count $expectedCount") {
@@ -337,7 +386,7 @@ class OfflineIntegrationTest {
         }
     }
 
-    private fun enterBeeText(word: String) {
+    private fun setWordField(word: String) {
         fun editable(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
             if (node == null) return null
             if (node.isVisibleToUser && node.isEditable) return node
@@ -354,7 +403,22 @@ class OfflineIntegrationTest {
             }
             scroll(); SystemClock.sleep(100)
         }
-        error("Bee input field unavailable")
+        error("Word input field unavailable")
+    }
+
+    private fun beeTileOrder(board: BeePuzzle): List<Char> {
+        if (android.os.Build.VERSION.SDK_INT >= 33) instrumentation.uiAutomation.clearCache()
+        val cells = mutableMapOf<Char, android.graphics.Rect>()
+        fun collect(node: AccessibilityNodeInfo?) {
+            if (node == null) return
+            val letter = node.contentDescription?.toString()?.singleOrNull()
+            if (node.isVisibleToUser && letter != null && letter in board.letters && letter != board.center) {
+                cells[letter] = android.graphics.Rect().also(node::getBoundsInScreen)
+            }
+            repeat(node.childCount) { collect(node.getChild(it)) }
+        }
+        collect(instrumentation.uiAutomation.rootInActiveWindow)
+        return cells.entries.sortedWith(compareBy({ it.value.centerY() }, { it.value.centerX() })).map { it.key }
     }
 
     private fun has(text: String, exact: Boolean = false) = find(text, exact) != null

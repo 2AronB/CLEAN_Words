@@ -2,17 +2,39 @@
 
 ## After the scores and replayability update
 
-- [ ] On the target phone, review the new Bee score and reveal alongside the
-  Stranded themes, score charts and existing play flows. See MANUAL-ACCEPTANCE.
-- [ ] Record everyday Bee words that missed the common cutoff and surprising
-  words that qualified. Assess a frozen review batch before adjusting thresholds.
-- [ ] Expand Connektions categories and decoys after ambiguity playtesting.
-  Refine repeated Crossita short fills and weak clues from reported boards.
-- [ ] Playtest tWordle's provisional difficulty bands for additional play. Decide
-  selector levels and daily policy before adding the selector or new variants.
-- [ ] Decide whether to build export/restore and durable cancellation recovery.
-  Current recovery is app-local. Keep older APKs and source inputs while they
-  are needed for update regression checks and reproducibility.
+These slices are scoped for follow-up. Implementation depends on the slice being
+selected. Preserve current saves and offline behavior in each slice.
+
+1. **Keep your place in history.** Back returns to the calendar, but the calendar
+   initializes its date and month to today when the screen is recreated on return.
+   Reproduce by opening a daily from a previous month. Keep the selected game,
+   month and date when returning from that puzzle. Verify Back after activity
+   recreation and confirm the original daily opens with its saved inputs.
+2. **Measure long-history saves.** Each edit serializes and checks the full
+   library, and `onStop` waits up to 1.5 seconds for the save lane. Measure save
+   time, bytes written and queue drain with synthetic histories of 100, 1,000 and
+   5,000 attempts, including large Bee snapshots. Compare ordinary typing, Bee End
+   and background/reopen on the project emulator. Use the measurements to decide
+   whether to coalesce drafts or change storage. Preserve the newest acknowledged
+   progress and verify recovery from an interrupted write. Scope export/restore
+   separately as a device-loss recovery feature.
+3. **Increase Connektions category variety.** Only nine of the 20 pilot categories
+   appeared in the 200-seed run. Add compatible category and decoy pairs in a
+   staging batch. Rerun both 200-start qualification passes. Compare used categories
+   and the most frequent category, check that every board still has two distinct
+   near-misses and one modeled solution, then play a sample for human ambiguity.
+   Use Crossita playtest notes to prioritize repeated short answers and weak clues.
+4. **Calibrate Bee and tWordle with player feedback.** Use the target-phone batch
+   in [MANUAL-ACCEPTANCE](MANUAL-ACCEPTANCE.md). For Bee, capture the exact word and
+   puzzle when a familiar word misses the common cutoff or an obscure word qualifies.
+   Review a fixed sample before adjusting the threshold. For tWordle, sample the
+   staged difficulty bands in additional play and record guesses, solves and
+   fairness feedback. Use that sample to choose levels before building a selector.
+
+The owner moved calendar navigation behind challenge and play controls. Start
+with phone feedback on the new Crossita clues and Word Steps challenge. Record
+where a player got stuck, which crossing or hint helped, and whether the solve
+felt satisfying. Use that evidence for the next difficulty slice.
 
 ## Connections slice checkpoints — 2026-10-26
 

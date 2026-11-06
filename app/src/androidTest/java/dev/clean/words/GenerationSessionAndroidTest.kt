@@ -80,7 +80,7 @@ class GenerationSessionAndroidTest {
                 }
             }
             ui { expected = s.library }
-            assertEquals(20, expected.attempts.size)
+            assertEquals(24, expected.attempts.size)
             assertEquals(expected, AtomicLibraryStore(directory).load().library)
         } finally { ui { owner.clear() } }
         val (restored, nextOwner) = session(directory) { throw AssertionError("Resume must not prepare source or regenerate") }
