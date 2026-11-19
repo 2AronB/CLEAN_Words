@@ -8,3 +8,6 @@ local.properties
 captures/
 *.log
 artifacts/
+
+# Large third-party source archives for staging pipelines; pinned in source-pins.json
+content-staging/**/sources/
