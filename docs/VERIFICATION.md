@@ -1,3 +1,177 @@
+## tWordle screen fit and loss reveal — 2026-11-15
+
+- Offline `:app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+  :app:lintDebug` passed. All 213 JVM tests passed; final UI assembly/lint also
+  passed after narrowing action-button padding. Lint: zero errors, three warnings
+  for the existing target SDK and available dependency upgrades.
+- AAPT2 confirmed versionCode 23 / `0.11.3-wordle-fit`. APK
+  `artifacts/CLEAN-Words-wordle-fit-debug.apk`, SHA-256
+  `29a52e3a536ef415e22580d4cfb8be17af07af05b4bfd59ffb1b9bfefcd8b996`.
+  APK signing certificate matches version 22.
+- Emulator 5556 ran read-only with Wi-Fi/data disabled. A version-23 in-place
+  reinstall retained both existing library file hashes. Initial pre-update
+  hash commands were malformed and are excluded from evidence; this does not
+  establish a measured version-22-to-23 save comparison.
+- The shared `allSixBoardsNavigateRenderAndSurviveActivityRecreation` Android
+  regression passed (1 test, 54.274 seconds) before the final padding-only change.
+- The focused sixth-wrong-guess/reopened-failure regression passed on the final
+  app. Layout tests cover 292×420 and 332×650 portrait play areas, 600×240
+  landscape and 1.5× text. Final combined run passed: 2 tests, 71.984 seconds.
+  Visually reviewed compact portrait/landscape, the failed result and final
+  larger-text screenshot; Clear, Enter and Delete remain on one line.
+- Earlier cold-emulator attempts encountered System UI/launcher ANRs. Test
+  assertions were corrected for Material touch-target expansion, keyboard keys
+  versus green lock tiles, and accessibility-tree transitions between fixtures.
+- Documentation relative links and scoped whitespace checks passed. Physical
+  phones, TalkBack, dark-mode visual review, extremely short windows and text
+  scales beyond the tested 1.5× remain unverified. The full Android suite was
+  not rerun. Phone acceptance is in MANUAL-ACCEPTANCE.
+
+## Speling Bee menu polish — 2026-11-08
+
+- Offline app and test APK assembly passed. AAPT2 confirmed versionCode 22.
+- The offline project emulator updated from versionCode 21 to 22. Both
+  library files matched their pre-update hashes.
+- The focused Android Bee test passed in 122.177 seconds. It used the new
+  Extra card and Extra history, recorded an opening, and found the same score
+  in history and trends. Visually checked the compact menu, the Help scoring
+  details and the resumed Daily board. Phone layout remains unverified.
+- APK `artifacts/CLEAN-Words-bee-menu-debug.apk`, SHA-256
+  `b48ffadb8317f6622be242b8a6be1a3c55e8d9560f4c4eeb39825a33a1cc63d2`.
+
+## Home polish — 2026-11-08
+
+- Offline APK assembly and all 213 JVM tests passed. Lint reported zero
+  errors and two warnings for the existing target SDK and tWordle height API.
+- The offline project emulator updated from versionCode 20 to 21. Both
+  saved library files matched their pre-update hashes.
+- At default text size, all six game cards, taglines and both shortcuts fit
+  on the emulator Home screen. Reviewed `artifacts/home-polish-preview.png`.
+- Both Android regressions passed in 221.054 seconds. They covered opening
+  all six games and returning Home, recreation, changing card order and
+  visibility, and opening Calendar from Home.
+- APK `artifacts/CLEAN-Words-home-polish-debug.apk`, SHA-256
+  `9eca179038158f110fdec12f7190eebd177e11dfa956d331bf93dfeaf2cfaf0e`.
+
+## Speling Bee score guide — 2026-11-08
+
+- Offline app and test APK assembly passed. Version 19 uses the same signer
+  as version 18. The offline in-place update on emulator 5556 preserved both
+  save files byte for byte.
+- Both focused Bee Android tests passed in 65.854 seconds. The goal link
+  opened and dismissed correctly, showed the exact familiar count and
+  target from the saved board, and left play available. Opening, rejection,
+  history, End and hint checks also passed.
+- Inspected the recorded card in `artifacts/bee-score-guide-card.png`.
+  Physical phone appearance, large text, TalkBack and the older points
+  popup on a device remain unverified.
+
+## Speling Bee play layout — 2026-11-08
+
+- Offline app and test APK assembly passed. Version 18 uses the same signer
+  as version 17 and preserved both save files byte for byte in an in-place
+  update on offline emulator 5556.
+- Both focused Android tests passed in 66.040 seconds. They covered word
+  entry, rejection, opening score retention, End and the saved hint.
+- Inspected `artifacts/bee-layout-daily.png` and
+  `artifacts/bee-layout-extra.png`. Both show the new title, score card,
+  larger hive and control order. The physical phone, larger text, narrow
+  screens and typing with the phone keyboard remain unverified.
+
+## Speling Bee button colors — 2026-11-08
+
+- Offline app and test APK assembly passed. The delivered version 17 APK
+  matches the build and has the version 16 signer. Installing it in place on
+  offline emulator 5556 preserved both save files byte for byte.
+- Inspected the light-theme emulator captures `artifacts/bee-buttons-locked.png`
+  and `artifacts/bee-buttons-unlocked.png`. Shuffle was teal in both; Show hint
+  was gray on a new puzzle and purple after both milestones. Tapping Show hint
+  opened the unlock explanation and the saved run, respectively. Dark theme,
+  TalkBack, larger text and physical phone appearance remain unverified.
+
+## Speling Bee feedback and three-letter hint — 2026-11-08
+
+- Offline debug app and test assembly, lint, and all 211 JVM tests passed.
+  Lint reported no errors and the existing target API warning. JVM checks
+  cover rejection and duplicate clearing without score changes, both unlock
+  milestones, distinct-word run counts, alphabetical ties, saved hint and
+  draft restoration, and compatibility with the previous full-word hint.
+- Version 16 installed over version 15 on offline project emulator 5556 with
+  both saved files byte for byte unchanged. The delivered APK matches the built
+  file and has the same signer as version 15.
+- All seven focused Android tests passed in 70.132 seconds, including the
+  clear-on-rejection flow, opening and End, locked hint dialog, and saved run
+  with an updated count after a matching guess and reopen. Physical phone
+  installation, larger text and TalkBack remain unverified.
+
+## Speling Bee opening correction — 2026-11-08
+
+- Offline app/test APK assembly and all 210 JVM tests passed. Lint reported no
+  errors and the existing target API warning. Regression checks cover exact
+  opening order, invalid and repeated words, percentages above 100%, the two
+  hint milestones, and preservation of recorded, ended, and invalid v4 saves.
+- The version 14 to 15 in-place update on offline project emulator 5556
+  preserved both active and recovery files byte for byte. The signer matches
+  version 14. All five focused Android session tests passed.
+- The first run of the two UI tests timed out before reaching Home. ADB
+  confirmed that the emulator's Pixel Launcher had frozen over Words.
+  After dismissing it, both UI tests passed in 54.257 seconds. They covered
+  a mixed opening, rejected words, score locking and retention through more
+  play, recreation, history, End and trends, plus hint unlock after both
+  milestones with uncommon answers.
+- The delivered APK matches the built and tested file. Physical phone
+  installation and play remain unverified.
+
+## Home Settings — 2026-11-06
+
+- Offline debug and test APK assembly passed, as did all 209 JVM tests. Lint
+  reported zero errors and the existing target API warning.
+- Fresh disposable Android emulator 5560 ran in airplane mode. Version 12
+  created a synthetic tWordle daily and draft. Installing version 13 over it
+  preserved the active and recovery files byte for byte. The APK signing
+  certificate matches version 12.
+- The focused Settings Android test passed in 19.731 seconds. It exercised
+  all three appearance choices against a dark system theme, reordered and hid
+  cards, checked persistence through Activity recreation and Calendar access
+  for a hidden game, restored the layout, read bundled ENABLE and WordNet
+  notices, and verified that cancelling reset preserved the save files.
+- Confirmed reset on the disposable emulator killed the process and removed
+  both synthetic saves and the preferences file. Reopening showed tWordle
+  again and System selected. Inspected emulator captures of Settings, Home
+  layout, and the confirmation dialog. Phone rendering, larger text, TalkBack,
+  and older Android versions remain open.
+- The six-game Android navigation and save regression passed in 56.741 seconds
+  after reset. It opened each daily, recreated the Activity on each board,
+  returned to Home, and verified a new tWordle draft persisted.
+
+## Connektions compact rows and hearts — 2026-11-06
+
+Offline assembly and 208 JVM tests passed. The focused six-game Android play
+test passed in 84.228 seconds on offline emulator 5556. The in-place update
+preserved the existing save file byte for byte. Visually inspected
+`artifacts/connektions-compact-hearts.png`, which shows a solved group matching
+the height of an unsolved row and three hearts after one distinct mistake.
+Phone rendering and larger text remain open.
+
+## Cleaner play and new controls — 2026-11-06
+
+- Offline app/test builds and 206 JVM tests passed. Lint had no errors, the
+  existing target API warning, and a Compose offset warning on tile animation.
+- The Connektions bank yielded 200 distinct boards in each of the seed and
+  rolling-100 passes. All four category types appeared, with at most two compound
+  groups per board. All boards had two decoys and one modeled partition.
+- The Crossita bank reproduced byte for byte and the independent fill check
+  solved all 40 masks. The 5×5, 7×7 and rolling-100 7×7 runs each yielded 100
+  boards. Both 7×7 runs exercised all eight layouts with six- or seven-letter fill.
+- Installed version 10 over version 9 on offline emulator 5556. The prior save
+  file matched byte for byte after install. APK signing matches version 9.
+- All 17 Android tests passed in 221.697 seconds. The generated play flow covers
+  the Word Steps keyboard, Connektions repeat warning, and saved progress in all
+  six games. Stranded hint stages and the Word Steps dead-end case were checked
+  in the JVM suite. Phone timing, touch comfort and large text remain open.
+- Delivered `artifacts/CLEAN-Words-play-controls-debug.apk`, 12,895,526 bytes,
+  SHA-256 `b7ed6c033164f13261b09c744a5742774f985209d8b7a5ad3bf304fd1ec2b359`.
+
 ## Speling Bee post-score hint — 2026-11-05
 
 - Offline assembly, lint and all 200 JVM tests passed. The hint regression covers
@@ -537,3 +711,32 @@ Offline :app:assembleDebug and :app:compileDebugAndroidTestKotlin passed.
 Display titles and UI selectors match D-021; internal IDs/snapshots unchanged.
 Artifact: artifacts/CLEAN-Words-names-debug.apk; SHA256 6067a8e66451ec3ef0670ec43dd8ec0ca70f37c6961585a88cffe1e9b1f5fad6.
 Device/emulator tests and visual review were not rerun for this presentation change.
+
+## Puzzle polish — 2026-11-08
+
+- Offline assembly of both APKs, all 213 JVM tests, and lint passed. Lint
+  reported zero errors, with warnings on the target SDK and tWordle sizing.
+- Stranded focused JVM suite passed 20 tests. A rolling sample of 200 new
+  8×6 boards covered all 20 themes and solved each through a saved-state
+  round trip. The finite-bank check reached all 201 answer sets.
+- Connektions focused JVM suite passed 26 tests. A 1,000-start sample with
+  rolling exclusions produced 973 distinct boards with zero failures. It
+  kept two modeled decoys and one modeled solution per board, with one or
+  two wordplay groups per start. This is a structure check. Player difficulty
+  and fairness need the phone sample.
+- Crossita independently verified fills for all 30 masks. Five focused JVM
+  tests covered 100 5×5 starts, 100 new 7×7 starts and 100 new 7×7 starts with
+  rolling history. Both 7×7 samples reached all 14 new masks with zero failures.
+- AAPT2 confirmed `dev.clean.words` versionCode 20. The offline project emulator
+  accepted the version 19 to 20 in-place update. Both save files matched their
+  pre-update SHA-256 hashes before starting UI tests.
+- Offline Android checks passed six-game navigation and recreation, generated
+  play with frozen-state resume, and Crossita rapid phone-keyboard input.
+  Reviewed light-theme emulator screenshots for all five updated play screens.
+  Also reviewed the Connektions menu, Daily board and outcome bars in dark
+  mode and restored the emulator app theme afterward.
+  A cold System UI ANR intercepted the first Settings check before app
+  navigation. The warmed retry passed in 30.612 seconds, including CLEAN
+  philosophy and unchanged saves when cancelling reset.
+- APK `artifacts/CLEAN-Words-puzzle-polish-debug.apk`, SHA-256
+  `c5b4835fae7523706b15a3c39fb54629fa915b17461490e407ce0b4a3e3412e5`.

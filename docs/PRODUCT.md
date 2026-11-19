@@ -1,9 +1,96 @@
-## Speling Bee post-score hint — 2026-11-05
+## tWordle screen fit and loss reveal — 2026-11-15
 
-**Show hint** is available on common-word scoring puzzles once the opening
-score is recorded and the word goal is reached. It reveals one longest
-remaining common word per attempt. The hint is saved and the player can submit
-the word normally. End still reveals the full remaining list.
+Owner requirement: primary gameplay, including Enter, stays visible on shorter
+phones. Size the six-row board from the actual remaining play area after safe
+insets, header, notices and input controls. Use side-by-side board and input in
+short landscape windows. Keep keyboard and Clear, Enter, Delete visible when
+rejection feedback appears. Tile letters adapt to their available dimensions.
+Show the frozen answer after six incorrect guesses, including reopened failures.
+Existing guesses, locks, rules, results and save formats remain unchanged.
+
+## Speling Bee menu polish — 2026-11-08
+
+Speling Bee uses the same compact menu as tWordle, Connektions and Stranded.
+Daily and Extra are the main choices, with a dated resume shortcut when an
+older Daily is unfinished. Extra history, Calendar, Scores & trends, and
+Help stay on the menu. The opening score and word goal are explained in Help
+and shown on the board.
+
+## Home polish — 2026-11-08
+
+Home has one title, a short date, and six compact game cards. Each card pairs
+the game name with a playful line about how it works. Started dailies show
+the same status marks used by the calendar, with spoken status labels. Game
+menus and Help hold the detailed rules and progress. Calendar and Scores sit
+side by side. Settings still controls which cards appear and in what order.
+
+## Puzzle polish — 2026-11-08
+
+- Play titles put **Daily** or **Extra** beside the game name in one header.
+  Help stays a tap away. The tWordle, Connektions and Stranded menus use large
+  Daily and Extra cards with compact history, calendar and score links.
+- tWordle uses taller rows and larger letters. Connektions has taller tiles,
+  fits each label to its tile and uses muted violet tiles with rose hearts in
+  dark mode. New Stranded boards use eight rows and six columns with larger
+  letters. Previously started boards retain their saved layouts and answers.
+- Crossita gives more space to long answers in new 7×7 boards. Blocked squares
+  recede into the background. Clues are compact and omit the letter count.
+  Word Steps stacks its route in scrollable letter rows and highlights each
+  changed letter. A solve still compares the player's route with a shortest one.
+- tWordle shows a horizontal solve histogram, win rate over finished puzzles,
+  and a date plot averaging guesses across up to seven dates with solves.
+  Connektions shows completed versus incomplete starts, group totals for
+  finished puzzles, and no-mistake solves. Crossita shows solves with and without
+  Check, plus unsolved starts. Its typing percentage divides recorded entries by
+  total playable squares across fully tracked solves. Retyping counts, and older
+  saves without complete input history still count in the outcome histogram.
+  Word Steps shows shortest-route solves, average extra moves and unassisted solves.
+- Settings includes **CLEAN philosophy**. It explains why Words is ad-free,
+  keeps play private and offline, and includes hints and extras without paid unlocks.
+
+## Home Settings — 2026-11-06
+
+- The home header opens **Settings**. **System** follows the Android theme.
+  **Light** and **Dark** override it for Words. The choice is saved on device.
+- **Home layout** controls each game's card visibility and order. Hidden games
+  remain in Calendar & history and Scores & trends with their saved play.
+  **Restore default layout** shows every game in the original order.
+- **Credits & licenses** contains the bundled dictionary and content notices.
+  They can be read offline.
+- **Reset app** requires a separate confirmation. Android clears all local Words
+  data, including progress, history, scores, recovery copies, and preferences,
+  then closes the app. Reopening starts with a blank history and default settings.
+
+## App name and icon — 2026-11-06
+
+The Android app display name is Words. The owner wants a simple, recognizable
+launcher icon using pastels from the game palette. The owner chose the crossword
+corner with three pastel tiles, a transparent background and an open lower-right
+corner. The green tile carries a W.
+
+## Speling Bee feedback and three-letter hint — 2026-11-08
+
+- A rejected or repeated guess clears the draft and names the reason in one
+  short line. The play screen relies on the hive to show its center letter.
+  **End puzzle** sits below the play controls and keeps its confirmation.
+- The Bee play title is **Speling Bee - Daily** or **Speling Bee - Extra**.
+  One card above the word field shows the opening, word goal and points.
+  The card says how many opening answers count and what earns 100%.
+  Tapping the underlined word goal explains the target: 70% of the
+  board's familiar word list, rounded up. Every accepted word counts.
+  Older points-goal boards explain their original rule instead.
+  The hive below the field can grow about 10% wider than before when the
+  screen allows. Clear, Enter and Delete are directly below it, followed by
+  Shuffle letters and Show hint.
+- On common-word scoring puzzles, **Show hint** opens a popup. Before the
+  opening score and word goal are both finished, it explains what unlocks the
+  hint. After that, it shows the contiguous three letters shared by the most
+  unfound accepted words. Count each word once; use alphabetical order on a
+  tie. One run is saved per attempt, and its count falls as the player finds
+  matching words. The hint does not reveal a full answer.
+- **Shuffle letters** uses a teal fill distinct from the hive tiles. **Show
+  hint** stays gray until both milestones, then changes to purple. The locked
+  button still opens the explanation.
 
 ## Play controls, clue challenge and Word Steps — 2026-11-05
 
@@ -26,12 +113,15 @@ the word normally. End still reveals the full remaining list.
   remaining words by length once the local save succeeds. The player can reopen
   the reveal from history. Ending short of the goal records an unfinished goal.
   Ending after the goal keeps its original achievement date. A first-ten score
-  is recorded only when all ten scoring words were submitted before ending.
-- New Bee puzzles score the first ten distinct common words as a percentage of
+  is recorded only when all ten opening words were accepted before ending.
+- Bee scores the first ten distinct accepted words as a percentage of
   the best ten common words' points on that board. The common list intersects
   editorial candidates with wordfreq 3.1.1 English Zipf ≥3.50. Each board requires
-  ten qualifying words. Every accepted word still earns points and advances the
-  independent goal. Existing saves retain their original dictionaries and scores.
+  ten qualifying benchmark words. Beating the benchmark can score over 100%.
+  Every accepted word earns points and advances the independent goal. The
+  2026-11-08 correction also applies to live, unrecorded common openings using
+  the original submission order. Existing boards, recorded scores, and ended
+  history are preserved.
 - Scores & trends shows local started/solved counts and up to ten recent values
   for each game. Daily and additional play are separate. Bee's trend includes
   recorded common-word scores. Crossita labels use of Check.

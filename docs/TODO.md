@@ -1,40 +1,116 @@
 # Agent work queue
 
-## After the scores and replayability update
+## Pre-release checklist — 2026-11-19
 
-These slices are scoped for follow-up. Implementation depends on the slice being
-selected. Preserve current saves and offline behavior in each slice.
+Source: an outsider review of the working tree on 2026-11-19. Verified then:
+213 JVM tests and lint pass. Everything else below is read from docs, config and
+content, or is inference, and is unverified. These are proposed items, not
+authorization to implement; each needs owner approval first. Release channel
+(private APK, closed test or public listing) is undecided and sets how much of
+this applies. R-007 and the open items under "Future packages" still apply.
 
-1. **Keep your place in history.** Back returns to the calendar, but the calendar
-   initializes its date and month to today when the screen is recreated on return.
-   Reproduce by opening a daily from a previous month. Keep the selected game,
-   month and date when returning from that puzzle. Verify Back after activity
-   recreation and confirm the original daily opens with its saved inputs.
-2. **Measure long-history saves.** Each edit serializes and checks the full
-   library, and `onStop` waits up to 1.5 seconds for the save lane. Measure save
-   time, bytes written and queue drain with synthetic histories of 100, 1,000 and
-   5,000 attempts, including large Bee snapshots. Compare ordinary typing, Bee End
-   and background/reopen on the project emulator. Use the measurements to decide
-   whether to coalesce drafts or change storage. Preserve the newest acknowledged
-   progress and verify recovery from an interrupted write. Scope export/restore
-   separately as a device-loss recovery feature.
+### Must fix before publishing
+
+- [ ] **Decide the release channel.** PRODUCT frames the app as a personal gift;
+  broader distribution is open. Choose private APK, closed Play test or public.
+- [ ] **Commit and push the working tree.** 79 changed or untracked files
+  (about 4,300 added lines) sit after commit 862c6f8: Settings, preferences, icon,
+  Word Steps and more. Commit in logical chunks. Check line endings (CRLF warnings).
+- [ ] **Replace the parody names (R-007).** Pick original names for all six games
+  and the app. Review the "Wordle" and "Connections" marks, "Strands" and "Spelling
+  Bee" naming, and rule or visual-style similarity. Keep internal IDs and saves.
+- [ ] **Build a signed release.** `app/build.gradle.kts` has no release build type,
+  signing, shrinking or proguard rules; every APK so far is debug. Keep the keystore
+  outside the repo, test shrinking against the content loaders, use a clean
+  versionName such as 1.0.0.
+- [ ] **Licence and notices.** Add a LICENSE file. Get a legal read on whether
+  wordfreq's CC BY-SA 4.0 reaches the derived tWordle and Bee lists. Human-check the
+  credits screen text. Write a privacy statement ("offline, no data collected").
+- [ ] **Human content review.** All banks are AI drafts tagged
+  `ai-draft-needs-human-review`: Crossita clues, Connections categories, Stranded
+  themes, Bee and tWordle lists. Review a sample for errors, ambiguity and fairness.
+- [ ] **Sensitive-word scan.** The tWordle answers include WENCH, WELCH, WELSH and
+  GYPSY (spot check only). The Bee and guess lists are full ENABLE, so reveal
+  screens can show slurs and profanity. Add a blocklist for answers and revealed
+  words, then run a full scan.
+- [ ] **Real-device acceptance.** Run the open batches in MANUAL-ACCEPTANCE on
+  phones: TalkBack, dark mode, large text, small screens, a tablet or foldable, an
+  Android 8 or 9 device and an overnight run. Everything so far is emulator-only.
+
+### Should fix
+
+- [ ] **Content supply.** Connections has 24 categories (about 12 seen in 200-board
+  runs), Stranded 20 themes, Crossita 394 answers. Expand, or soften the
+  "near-infinite" promise (R-005).
+- [ ] **Difficulty (R-014).** Collect playtest data from several players; the
+  Gemini benchmarks only roughly matched human judgement.
+- [ ] **Backup.** Backup is excluded, so a lost phone loses history. Add
+  export/import or say so on first run (see Durability policy below).
+- [ ] **Accessibility.** Confirm semantics on a device with TalkBack, text above
+  1.5x, and colour-blind use of tWordle colours and Connections hearts.
+- [ ] **Extract UI strings** to `res/values/strings.xml`.
+- [ ] **First-run intro** explaining the six games.
+- [ ] **Time-zone change test** for the 6 a.m. rollover mid-session.
+- [ ] **Save-speed benchmark** at 1,000 or more attempts (also item 4 above).
+
+### Repo hygiene
+
+- [ ] Move word lists out of `WordishDictionary.kt` and `BundledWordishAnswers.kt`
+  into assets; check whether `enable1.txt` is duplicated.
+- [ ] Replace string page names in `MainActivity.kt` navigation with typed routes
+  and split the file.
+- [ ] Shrink the local `.git` (about 193 MB). Correction to the first draft of this
+  item: `main` does not contain the wordfreq/WordNet archives. They sit in local
+  `refs/codex/turn-diffs/checkpoints/*` refs (tool snapshots of the untracked,
+  181 MB `content-staging/`) plus a 46 MB stray temp object in `.git/objects`.
+  Do not commit `content-staging/**/sources/` (157 MB); its pins are recorded.
+  Clear old APKs under `artifacts/` (about 6.5 GB, ignored).
+- [ ] Delete or move `emulator-error.log` and `emulator-output.log` at the root.
+- [ ] Add CI running unit tests and lint on push.
+- [ ] Condense CONTINUE.md to current state and next action.
+
+### Store and launch assets (not started)
+
+- [ ] Adaptive and monochrome icon check; store name, description, screenshots,
+  feature graphic, content-rating form, privacy-policy URL, release notes.
+- [ ] Check edge-to-edge and predictive back on API 36.
+
+## Next improvements — 2026-11-06
+
+These are proposed slices. Preserve saved boards, scores, and offline play.
+
+1. **Tune puzzles to a challenge players want to finish.** Run the latest
+   [phone batch](MANUAL-ACCEPTANCE.md) and log stalls and quits alongside solves.
+   Start with Crossita's revised clues and Word Steps. For Crossita, record the
+   clue and which crossing broke the stall. For Word Steps, compare four- and
+   five-step puzzles and note where a plausible move leads to a dead end or a
+   detour. Route length is an exact measure; word familiarity and branching also
+   affect the experience. For Bee, record surprising common-word classifications
+   and whether the opening or word goal held up play. Then pilot the difficulty
+   option in additional tWordle play using the staged answer bands as a starting
+   sample. Close the pilot by showing that players can tell the options apart and
+   find a satisfying level. The daily difficulty override is still open.
+2. **Give Crossita a small way through a stall.** If phone sessions show players
+   quitting over one stubborn clue, prototype an explicit one-letter reveal for
+   the selected blank square. It should help both crossing entries, preserve
+   other letters and mark the attempt as assisted. Verify that it survives
+   reopening and that ordinary typing still leaves Check optional. Keep Bee's
+   common-word hint gated behind both scored milestones.
 3. **Increase Connektions category variety.** Only nine of the 20 pilot categories
    appeared in the 200-seed run. Add compatible category and decoy pairs in a
    staging batch. Rerun both 200-start qualification passes. Compare used categories
    and the most frequent category, check that every board still has two distinct
    near-misses and one modeled solution, then play a sample for human ambiguity.
-   Use Crossita playtest notes to prioritize repeated short answers and weak clues.
-4. **Calibrate Bee and tWordle with player feedback.** Use the target-phone batch
-   in [MANUAL-ACCEPTANCE](MANUAL-ACCEPTANCE.md). For Bee, capture the exact word and
-   puzzle when a familiar word misses the common cutoff or an obscure word qualifies.
-   Review a fixed sample before adjusting the threshold. For tWordle, sample the
-   staged difficulty bands in additional play and record guesses, solves and
-   fairness feedback. Use that sample to choose levels before building a selector.
+4. **Measure save performance as histories grow.** Each edit writes the full
+   library. Benchmark typing, Bee End, and background/reopen with synthetic
+   histories of 100, 1,000 and 5,000 attempts. Record write and drain times, then
+   use the results to decide whether to change how drafts are saved. Any change
+   should recover the latest acknowledged progress after interruption. Keep
+   export/restore as a separate device-loss recovery decision.
 
-The owner moved calendar navigation behind challenge and play controls. Start
-with phone feedback on the new Crossita clues and Word Steps challenge. Record
-where a player got stuck, which crossing or hint helped, and whether the solve
-felt satisfying. Use that evidence for the next difficulty slice.
+Calendar return-to-date is deferred. The source suggests Back can reset the month
+and date when it recreates the calendar. Reproduce it on the emulator before
+selecting that slice.
 
 ## Connections slice checkpoints — 2026-10-26
 
@@ -209,3 +285,19 @@ polygon geometry now present. Generic difficulties/corpus scale remain open.
   public release; public Git visibility alone does not grant content reuse rights.
 - [ ] Optional later private friends activity only after separate scope/privacy/
   service approval; offline games must remain independent. Not part of MVP.
+## Follow-ups from puzzle polish — 2026-11-08
+
+- **tWordle variants.** Reserve room in the menu for 2x wordle, with two boards
+  sharing each guess, and 6ordle, with six-letter answers and one to three more
+  guesses. Set a guess budget and separate variant histories before implementation.
+- **Stranded listed-word mode.** Prototype a full-screen word-search view with
+  the target words listed below or beside the board. Decide how to count this
+  mode separately from theme discovery before adding it to the menu.
+- **Crossita clue quality.** Review by answer and intended sense. Give each
+  answer distinct clue options using familiar contexts, with at least one
+  precise foothold per clue. Avoid near-definitions that reveal the answer,
+  broad descriptions with many equally likely answers and clues that rely on
+  an unstated theme. Test with partial crossings and keep old saved clues.
+- **Connektions challenge.** Play a small sample of fresh boards and mark
+  obvious groups, satisfying false leads and plausible alternative full groups.
+  Use those examples to tune the mix of direct categories, wordplay and decoys.

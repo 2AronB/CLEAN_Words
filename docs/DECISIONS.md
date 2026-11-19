@@ -1,3 +1,40 @@
+## D-034 — Extend the Speling Bee layout direction
+
+2026-11-08 — The owner authorized a presentation and scoring pass across
+tWordle, Connektions, Stranded, Crossita and Word Steps, and a Settings page
+for the CLEAN philosophy. Larger playable surfaces, concise selection menus
+and useful local score views are the defaults for this pass. Apply generator
+tuning to future starts while retaining all saved boards. The named tWordle
+variants are future choices. Defer the optional Stranded listed-word mode
+and keep Crossita's editorial clue review separate from the layout work.
+
+## D-033 — Short Bee feedback and hints without answers
+
+2026-11-08 — The owner requested clear-on-rejection, concise reasons, a
+simpler hive screen, End under the word goal, and a hint that gives a
+three-letter run and count instead of an answer. Keep the two hint milestones
+and one run per attempt. Rank runs by how many unfound accepted words
+contain them, counting each word once, with alphabetical ties. The saved run
+stays fixed; the count reflects current progress. Preserve previous saves.
+
+## D-032 — Score the first ten accepted Bee words
+
+2026-11-08 — The owner clarified the intended opening: compare the first ten
+accepted answers with the highest score from ten common words on the same
+board. This supersedes the common-only numerator in D-029. The score locks on
+the tenth accepted answer, even if none are common. Use the true percentage
+when the player beats the benchmark. Correct unfinished openings using saved
+submission order and preserve already recorded scores, ended history, and
+existing board content.
+
+## D-031 — Settings and explicit local reset
+
+2026-11-06 — The owner requested Home Settings with theme choices, an editable
+puzzle layout, a reset action, and a place for dictionary licenses. Theme and
+layout preferences are separate from puzzle saves. Home visibility changes the
+card list only. Reset uses Android's own-app data clear after explicit in-app
+confirmation. Installation and ordinary use preserve previous saves.
+
 ## D-030 — Play controls, more indirect clues and Word Steps
 
 2026-11-05 — Owner prioritized the level of challenge over calendar navigation.

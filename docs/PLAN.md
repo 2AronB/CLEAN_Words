@@ -1,3 +1,10 @@
+## tWordle compact layout — 2026-11-15
+
+Owner authorized actual-viewport layout and visible failed-game solution.
+Implement bounded play allocation and adaptive board/input arrangement, run
+focused layout/loss Android regressions plus offline JVM/build/lint checks,
+and deliver an update APK. Actual two-phone fit remains a manual acceptance item.
+
 Scores and replayability (2026-11-05, D-029): ship one tested update with Bee
 End and common-word scoring, local score trends, the staged tWordle bank, and
 Stranded generation. Integrate through the existing save lane with both recovery
@@ -74,7 +81,8 @@ before choosing technology. No workout architecture is inherited.
 Proposed S1: primary-owned attempt repository stores puzzle identity/content
 snapshot, rules version, mode/date, inputs, result and timestamps in app-private
 local storage. Game modules own rule state and validation; shared history/calendar
-reads saved attempts. No deletion/reset in S1. Backup/reinstall recovery remains
+reads saved attempts. D-031 adds a confirmed whole-app reset in Settings to
+the original S1 scope. Backup/reinstall recovery remains
 unpromised. Full proposal and acceptance: PRODUCT's S1 baseline.
 
 ## Risks and unknowns

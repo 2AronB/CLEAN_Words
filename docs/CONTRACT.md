@@ -1,3 +1,34 @@
+## tWordle bounded play area — 2026-11-15
+
+The shared play container gives tWordle bounded remaining height without page
+scrolling. Its board consumes the space left by input and feedback. Short wide
+windows place input beside the board. Terminal text derives from the existing
+WordishRules result and frozen puzzle; no new state or save migration is needed.
+GameActions accepts optional content padding; tWordle uses narrow horizontal
+padding for larger text while other games retain the existing default.
+
+## Puzzle polish and Crossita typing effort — 2026-11-08
+
+The header derives Daily or Extra from the attempt mode. The shared menus
+and score screens use the existing game IDs, date boundaries and save lanes.
+Crossita stores an optional `lettersTyped` count in the same state snapshot as
+its grid. Each applied A–Z entry counts, including overwrites and letters in
+an IME paste. Erasing, Check and cursor moves add nothing. A preexisting
+`cells` grid without a count keeps its unknown typing history. Stats include
+those attempts in outcome counts and use fully tracked solves for the typing
+percentage. Layout and selection pins apply only to new puzzles. All starts
+continue to validate and save a full frozen puzzle before opening.
+
+## Home Settings — 2026-11-06
+
+Store theme, ordered game IDs and hidden game IDs separately from the play
+library. Unknown IDs are ignored and newly registered games appear at the end.
+Home visibility affects home cards only. Scores and calendar read the same
+full library and registry. Credits and Settings remain accessible if saves
+cannot load. Only the player's explicit Reset app confirmation invokes Android's
+own-app data clear. Save, recovery, and generation errors continue to preserve
+the existing library.
+
 ## Play controls, Crossita and Word Steps — 2026-11-05
 
 Bee outer tile order is presentation state. Only the position of the six outer
@@ -12,6 +43,28 @@ exclusion keyed by the unordered endpoint pair. Each snapshot pins endpoints,
 par and the original vocabulary and suggestion policy. Future vocabulary changes
 must preserve the pinned bank for existing attempts. In game history, the step
 count measures the final route and the hint flag records whether a hint was used.
+
+## Speling Bee input and hint extension — 2026-11-08
+
+A rejected submission clears only the draft and writes a short message.
+Common-word scoring attempts can append an optional `hintRun` after both
+milestones. Select it from the frozen accepted vocabulary minus found words,
+by descending number of distinct matching words and then alphabetical order.
+Retain the run and derive the remaining match count from current found words.
+Existing `hintWord` entries are read and retained, but the new popup does not
+reveal the old answer. Players with an old hint can get one run. The save
+format, puzzle revisions and scoring rules are unchanged.
+
+## Speling Bee opening correction — 2026-11-08
+
+`bee-common-opening10-v5` uses the same frozen benchmark and ordered state as
+v4. The numerator is the points from the first ten accepted submissions; the
+denominator is the best ten common words' points. Scores can exceed 100%.
+On load, valid v4 attempts with neither a recorded opening nor an End
+confirmation switch to v5 in memory. A normal save persists the revision.
+Keep the word order, draft, board contents, goals and timestamps. Recorded v4
+scores and ended attempts retain v4 semantics. Hints require both milestones
+under the attempt's scoring revision. Older v1–v3 dispatch is unchanged.
 
 ## Scores and replayability extension — 2026-11-05
 

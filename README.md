@@ -36,11 +36,11 @@ tWordle, Connektions, Speling Bee, Stranded, Crossita and Word Steps generate pu
 device from finite content banks. Dailies change at 6 a.m. local phone time. Started
 dailies remain in the calendar and additional attempts have their own history.
 
-Speling Bee scores the first ten common words against the best ten common words
+Speling Bee scores your first ten accepted words against the best ten common words
 on the board. Every valid word helps reach the separate goal. End puzzle saves
 the result and reveals the remaining words. Scores & trends shows each game's
 recent results with daily and additional play in separate views. Personal history
-preserves the original puzzle snapshots and rules. Recovery is local to the app.
+preserves the original boards and recorded scores. Recovery is local to the app.
 
 ## Content and contributions
 
