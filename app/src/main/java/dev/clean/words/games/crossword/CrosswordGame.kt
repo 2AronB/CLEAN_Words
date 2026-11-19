@@ -32,7 +32,7 @@ import dev.clean.words.core.PuzzleRecord
 object CrosswordGame : GameModule {
     override val id = "crossword"
     override val title = "Crossita"
-    override val description = "Offline crosswords with varied 7×7 layouts and crossing clues."
+    override val description = "Where words cross, clues click."
     override val puzzles = CrosswordContent.puzzles
     override fun validate(puzzle: PuzzleRecord) = CrosswordRules.validate(puzzle)
     override fun result(puzzle: PuzzleRecord, state: Map<String, String>): GameResult =
@@ -102,22 +102,32 @@ object CrosswordGame : GameModule {
                 else -> false
             }
         }.focusable(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Tap a square or clue to choose where to type.", style = MaterialTheme.typography.bodySmall)
             current?.let { entry ->
-                Text("${entry.number} ${entry.direction.name.lowercase().replaceFirstChar { it.uppercase() }} · ${entry.clue} (${entry.cells.size})",
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    for (forward in listOf(false, true)) {
+                        val target = CrosswordInput.moveClue(board, progress, forward)
+                        TextButton(onClick = { publish(CrosswordInput.moveClue(board, progress, forward)); resetBuffer() }, enabled = editable && target != progress,
+                            contentPadding = PaddingValues(0.dp), modifier = Modifier.width(48.dp).semantics {
+                                contentDescription = if (forward) "Next unfinished clue" else "Previous unfinished clue"
+                            }) { Text(if (forward) "›" else "‹") }
+                        if (!forward) Text("${entry.number}${if (entry.direction == CrosswordDirection.ACROSS) "A" else "D"} · ${entry.clue}",
+                            modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    }
+                }
             }
             Column(Modifier.widthIn(max = boardWidth).fillMaxWidth().align(Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 repeat(board.height) { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        repeat(board.width) { col ->
+                        repeat(board.width) cell@ { col ->
                             val index = row * board.width + col
-                            val blocked = board.grid[index] == '#'
+                            if (board.grid[index] == '#') {
+                                Spacer(Modifier.weight(1f).aspectRatio(1f))
+                                return@cell
+                            }
                             val active = index == selected
                             val inWord = current?.cells?.contains(index) == true
                             val wrong = index in checked
                             val fill = when {
-                                blocked -> MaterialTheme.colorScheme.onSurface
                                 wrong -> MaterialTheme.colorScheme.errorContainer
                                 active -> MaterialTheme.colorScheme.primaryContainer
                                 inWord -> MaterialTheme.colorScheme.secondaryContainer
@@ -125,19 +135,17 @@ object CrosswordGame : GameModule {
                             }
                             Box(Modifier.weight(1f).aspectRatio(1f).background(fill)
                                 .border(if (active) 2.dp else 1.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
-                                .then(if (blocked) Modifier else Modifier.clickable {
+                                .clickable {
                                     val direction = CrosswordInput.direction(progress)
                                     val other = if (direction == CrosswordDirection.ACROSS) CrosswordDirection.DOWN else CrosswordDirection.ACROSS
                                     select(index, if (active && entries.any { index in it.cells && it.direction == other }) other else direction)
-                                }).semantics {
-                                    contentDescription = if (blocked) "Blocked square" else "Row ${row + 1}, column ${col + 1}, ${if (cells[index] == '.') "blank" else cells[index]}, ${if (wrong) "checked incorrect" else if (active) "selected" else ""}"
+                                }.semantics {
+                                    contentDescription = "Row ${row + 1}, column ${col + 1}, ${if (cells[index] == '.') "blank" else cells[index]}, ${if (wrong) "checked incorrect" else if (active) "selected" else ""}"
                                 }, contentAlignment = Alignment.Center) {
-                                if (!blocked) {
-                                    numbers[index]?.let { Text(it.toString(), fontSize = if (phoneKeyboard && board.width > 5) 8.sp else 10.sp, lineHeight = 10.sp, modifier = Modifier.align(Alignment.TopStart).padding(2.dp)) }
-                                    Text(if (cells[index] == '.') "" else cells[index].toString(), fontSize = if (phoneKeyboard && board.width > 5) 16.sp else if (phoneKeyboard) 20.sp else 24.sp,
-                                        fontWeight = FontWeight.SemiBold, color = if (wrong) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface)
-                                    if (wrong) Text("×", fontSize = 12.sp, modifier = Modifier.align(Alignment.BottomEnd).padding(1.dp))
-                                }
+                                numbers[index]?.let { Text(it.toString(), fontSize = if (phoneKeyboard && board.width > 5) 8.sp else 10.sp, lineHeight = 10.sp, modifier = Modifier.align(Alignment.TopStart).padding(2.dp)) }
+                                Text(if (cells[index] == '.') "" else cells[index].toString(), fontSize = if (phoneKeyboard && board.width > 5) 16.sp else if (phoneKeyboard) 20.sp else 24.sp,
+                                    fontWeight = FontWeight.SemiBold, color = if (wrong) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface)
+                                if (wrong) Text("×", fontSize = 12.sp, modifier = Modifier.align(Alignment.BottomEnd).padding(1.dp))
                             }
                         }
                     }
@@ -175,19 +183,22 @@ object CrosswordGame : GameModule {
                     Button(onClick = { enter() }, modifier = Modifier.weight(1f)) { Text("Enter") }
                     OutlinedButton(onClick = { erase() }, modifier = Modifier.weight(1f)) { Text("Delete") }
                 }
-                Text("Clear erases this clue. Enter moves to the next unfinished clue. Delete steps backward.", style = MaterialTheme.typography.bodySmall)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { phoneKeyboard = !phoneKeyboard; resetBuffer() }) { Text(if (phoneKeyboard) "Use puzzle keyboard" else "Use phone keyboard") }
                     OutlinedButton(onClick = { publish(CrosswordRules.check(board, progress)) }) { Text("Check entries") }
                 }
-                Text("Checking is optional. The puzzle keyboard keeps the board clear; phone keyboard also supports paste.", style = MaterialTheme.typography.bodySmall)
             } else if (completed) Text("✓ Crossword complete", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             if (progress["checkedOnce"] == "true") Text(if (checked.isEmpty()) "No entered mistakes currently marked." else "${checked.size} entered mistakes marked ×. Edit them to clear marks.", style = MaterialTheme.typography.bodySmall)
             CrosswordDirection.entries.forEach { direction ->
-                Text(if (direction == CrosswordDirection.ACROSS) "Across" else "Down", style = MaterialTheme.typography.titleMedium)
-                entries.filter { it.direction == direction }.forEach { entry ->
-                    TextButton(onClick = { select(entry.cells.first(), direction) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("${if (entry == current) "▸ " else ""}${entry.number}. ${entry.clue} (${entry.cells.size})", modifier = Modifier.fillMaxWidth())
+                Column {
+                    Text(if (direction == CrosswordDirection.ACROSS) "Across" else "Down",
+                        modifier = Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.titleMedium)
+                    entries.filter { it.direction == direction }.forEach { entry ->
+                        Text("${if (entry == current) "▸ " else ""}${entry.number}. ${entry.clue}",
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp)
+                                .clickable { select(entry.cells.first(), direction) }
+                                .wrapContentHeight().padding(horizontal = 4.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }

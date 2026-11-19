@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "version": "connections-pilot-2026-10-26-v1",
+  "version": "connections-pilot-2026-11-06-v2",
   "provenance": {
-    "source": "Original AI-authored CLEAN Words pilot, 2026-10-26",
+    "source": "Original AI-authored CLEAN Words pilot, 2026-10-26, expanded 2026-11-06",
     "rights": "Original project-authored selections and explanations; ordinary words and factual relationships. No external dataset or published puzzle source used.",
     "humanReviews": 0,
     "frequencyReviews": 0
@@ -45,6 +45,7 @@
         }
       ],
       "knownOverlaps": [
+        "silent-k",
         "ball"
       ]
     },
@@ -164,7 +165,9 @@
       ],
       "knownOverlaps": [
         "tooth",
-        "cake"
+        "double-o",
+        "cake",
+        "stick"
       ]
     },
     {
@@ -366,7 +369,8 @@
         }
       ],
       "knownOverlaps": [
-        "ear"
+        "ear",
+        "stick"
       ]
     },
     {
@@ -783,7 +787,181 @@
           "sense": "basic forward moving piece"
         }
       ],
-      "knownOverlaps": []
+      "knownOverlaps": [
+        "silent-k"
+      ]
+    },
+    {
+      "id": "silent-k",
+      "revision": 1,
+      "label": "Start with a silent K",
+      "relationType": "letter-pattern",
+      "explanation": "The initial K is silent in each word.",
+      "prerequisites": "Everyday American English",
+      "wordplay": true,
+      "reviewStatus": "ai-draft-needs-human-review",
+      "members": [
+        {
+          "tile": "KNIFE",
+          "sense": "cutting utensil"
+        },
+        {
+          "tile": "KNEE",
+          "sense": "leg joint"
+        },
+        {
+          "tile": "KNIT",
+          "sense": "make fabric from loops"
+        },
+        {
+          "tile": "KNOB",
+          "sense": "rounded handle"
+        },
+        {
+          "tile": "KNOT",
+          "sense": "tied loop"
+        },
+        {
+          "tile": "KNOCK",
+          "sense": "strike or rap"
+        },
+        {
+          "tile": "KNIGHT",
+          "sense": "L moving chess piece"
+        }
+      ],
+      "knownOverlaps": [
+        "body",
+        "chess"
+      ]
+    },
+    {
+      "id": "double-o",
+      "revision": 1,
+      "label": "Contain two consecutive O letters",
+      "relationType": "letter-pattern",
+      "explanation": "Each spelling contains OO.",
+      "prerequisites": "Everyday American English",
+      "wordplay": true,
+      "reviewStatus": "ai-draft-needs-human-review",
+      "members": [
+        {
+          "tile": "BROOM",
+          "sense": "sweeping tool"
+        },
+        {
+          "tile": "SPOON",
+          "sense": "utensil with a small bowl"
+        },
+        {
+          "tile": "ROOF",
+          "sense": "top covering of a building"
+        },
+        {
+          "tile": "MOON",
+          "sense": "natural satellite"
+        },
+        {
+          "tile": "SPOOL",
+          "sense": "cylinder for winding thread"
+        },
+        {
+          "tile": "STOOL",
+          "sense": "seat without a back"
+        },
+        {
+          "tile": "SMOOTH",
+          "sense": "even in texture"
+        }
+      ],
+      "knownOverlaps": [
+        "cleaning",
+        "light",
+        "stick"
+      ]
+    },
+    {
+      "id": "cutting",
+      "revision": 1,
+      "label": "Verbs for cutting food",
+      "relationType": "sense",
+      "explanation": "Each verb is an instruction to cut food into pieces.",
+      "prerequisites": "Everyday American English",
+      "wordplay": false,
+      "reviewStatus": "ai-draft-needs-human-review",
+      "members": [
+        {
+          "tile": "SLICE",
+          "sense": "cut into thin flat pieces"
+        },
+        {
+          "tile": "DICE",
+          "sense": "cut into small cubes"
+        },
+        {
+          "tile": "CHOP",
+          "sense": "cut with repeated strokes"
+        },
+        {
+          "tile": "MINCE",
+          "sense": "cut into very small pieces"
+        },
+        {
+          "tile": "SHRED",
+          "sense": "cut into narrow strips"
+        },
+        {
+          "tile": "SNIP",
+          "sense": "cut with scissors"
+        }
+      ],
+      "knownOverlaps": [
+        "stick"
+      ]
+    },
+    {
+      "id": "light",
+      "revision": 1,
+      "label": "___ LIGHT",
+      "relationType": "compound",
+      "explanation": "Add LIGHT after each tile.",
+      "prerequisites": "Everyday American English",
+      "wordplay": true,
+      "reviewStatus": "ai-draft-needs-human-review",
+      "members": [
+        {
+          "tile": "CANDLE",
+          "sense": "candlelight"
+        },
+        {
+          "tile": "DAY",
+          "sense": "daylight"
+        },
+        {
+          "tile": "FLASH",
+          "sense": "flashlight"
+        },
+        {
+          "tile": "MOON",
+          "sense": "moonlight"
+        },
+        {
+          "tile": "NIGHT",
+          "sense": "nightlight"
+        },
+        {
+          "tile": "STAR",
+          "sense": "starlight"
+        },
+        {
+          "tile": "SUN",
+          "sense": "sunlight"
+        }
+      ],
+      "knownOverlaps": [
+        "double-o",
+        "stick"
+      ]
     }
   ],
   "decoyRelations": [
@@ -906,7 +1084,8 @@
       "knownOverlaps": [
         "book",
         "tooth",
-        "instruments"
+        "instruments",
+        "stick"
       ]
     },
     {
@@ -988,6 +1167,50 @@
         "birds",
         "fasteners",
         "mammals"
+      ]
+    },
+    {
+      "id": "stick",
+      "revision": 1,
+      "label": "___ STICK",
+      "relationType": "compound",
+      "explanation": "Add STICK after each tile.",
+      "prerequisites": "Everyday American English",
+      "wordplay": true,
+      "reviewStatus": "ai-draft-needs-human-review",
+      "members": [
+        {
+          "tile": "DRUM",
+          "sense": "drumstick"
+        },
+        {
+          "tile": "CANDLE",
+          "sense": "candlestick"
+        },
+        {
+          "tile": "CHOP",
+          "sense": "chopstick"
+        },
+        {
+          "tile": "BROOM",
+          "sense": "broomstick"
+        },
+        {
+          "tile": "YARD",
+          "sense": "yardstick"
+        },
+        {
+          "tile": "LIP",
+          "sense": "lipstick"
+        }
+      ],
+      "knownOverlaps": [
+        "cleaning",
+        "instruments",
+        "double-o",
+        "cutting",
+        "light",
+        "ear"
       ]
     }
   ],

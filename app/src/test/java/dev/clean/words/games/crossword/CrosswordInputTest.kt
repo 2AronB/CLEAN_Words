@@ -7,12 +7,24 @@ import org.junit.Test
 class CrosswordInputTest {
     private val board = requireNotNull(CrosswordRules.board(CrosswordContent.puzzles.first()))
 
+    @Test fun arrowsSkipFilledCluesInBothDirectionsWithoutChecking() {
+        val entries = CrosswordInput.orderedEntries(board)
+        val filled = CrosswordInput.type(board, emptyMap(), "ZZZ")
+        val previous = CrosswordInput.moveClue(board, filled, forward = false)
+        assertEquals(entries.last(), CrosswordInput.current(board, previous))
+        val next = CrosswordInput.moveClue(board, previous, forward = true)
+        assertEquals(entries[1], CrosswordInput.current(board, next))
+        assertEquals(CrosswordRules.cells(board, filled), CrosswordRules.cells(board, next))
+        assertFalse(CrosswordRules.result(board, next).assisted)
+    }
+
     @Test fun aSingleImeBurstKeepsEveryCharacterAcrossClueBoundary() {
         val entered = CrosswordInput.type(board, emptyMap(), "ZZZZZ")
         val cells = CrosswordRules.cells(board, entered)
         assertEquals("ZZZ", cells.substring(0, 3))
         assertEquals("ZZ", cells.substring(10, 12))
         assertEquals(12, CrosswordInput.selected(board, entered))
+        assertEquals(5L, CrosswordRules.lettersTyped(entered))
         assertEquals(PlayStatus.IN_PROGRESS, CrosswordRules.result(board, entered).status)
         assertTrue(CrosswordRules.checked(entered).isEmpty())
         assertFalse(CrosswordRules.result(board, entered).assisted)
@@ -61,6 +73,8 @@ class CrosswordInputTest {
         val again = CrosswordInput.delete(board, erased)
         assertEquals("...", CrosswordRules.cells(board, again).substring(0,3))
         assertEquals(0, CrosswordInput.selected(board, again))
+        assertEquals(2L, CrosswordRules.lettersTyped(again))
+        assertEquals(3L, CrosswordRules.lettersTyped(CrosswordInput.type(board, again, "E")))
     }
 
     @Test fun backspaceOnFilledClearsCurrentAndMovesPrevious() {
@@ -105,6 +119,7 @@ class CrosswordInputTest {
         assertEquals(CrosswordRules.cells(board,state), CrosswordRules.cells(board,restored))
         assertEquals(CrosswordInput.current(board,state), CrosswordInput.current(board,restored))
         assertEquals(CrosswordInput.selected(board,state), CrosswordInput.selected(board,restored))
+        assertEquals(5L, CrosswordRules.lettersTyped(restored))
     }
 
     @Test fun fullIncorrectGridRemainsEditableWithoutAutomaticMarks() {
@@ -114,5 +129,6 @@ class CrosswordInputTest {
         assertEquals(PlayStatus.IN_PROGRESS, CrosswordRules.result(board,edited).status)
         assertTrue(CrosswordRules.checked(edited).isEmpty())
         assertFalse(CrosswordRules.result(board,edited).assisted)
+        assertNull(CrosswordRules.lettersTyped(edited))
     }
 }

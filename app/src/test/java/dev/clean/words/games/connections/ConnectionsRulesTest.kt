@@ -38,7 +38,13 @@ class ConnectionsRulesTest {
     @Test fun repeatedWrongSetInAnyOrderDoesNotSpendAnotherMistake() {
         val first = ConnectionsRules.submit(puzzle, choose(0, 1, 2, 4))
         assertTrue(first["message"]!!.contains("One away"))
-        val again = ConnectionsRules.submit(puzzle, choose(4, 2, 1, 0, state = first))
+        val repeat = choose(4, 2, 1, 0, state = first)
+        assertEquals("Already tried · 1 away", ConnectionsRules.repeatedGuessFeedback(repeat))
+        assertNull(ConnectionsRules.repeatedGuessFeedback(ConnectionsRules.delete(repeat)))
+        assertNull(ConnectionsRules.repeatedGuessFeedback(choose(0, 1, 2, 5, state = first)))
+        val notClose = ConnectionsRules.submit(puzzle, choose(0, 1, 4, 5, state = first))
+        assertEquals("Already tried", ConnectionsRules.repeatedGuessFeedback(choose(5, 4, 1, 0, state = notClose)))
+        val again = ConnectionsRules.submit(puzzle, repeat)
         assertEquals(1, ConnectionsRules.mistakes(again).size)
         assertTrue(again["message"]!!.contains("already tried"))
     }

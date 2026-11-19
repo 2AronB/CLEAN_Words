@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -28,15 +31,15 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.clean.words.core.GameModule
 import dev.clean.words.core.GameResult
 import dev.clean.words.core.PlayStatus
@@ -46,7 +49,7 @@ import kotlin.math.floor
 object StrandsGame : GameModule {
     override val id = "strands"
     override val title = "Stranded"
-    override val description = "Connect neighboring letters into themed words."
+    override val description = "Trace the thread of a theme."
     override val puzzles = StrandsContent.puzzles
 
     override fun result(puzzle: PuzzleRecord, state: Map<String, String>): GameResult =
@@ -56,6 +59,12 @@ object StrandsGame : GameModule {
 
     @Composable
     override fun Play(puzzle: PuzzleRecord, state: Map<String, String>, enabled: Boolean, onChange: (Map<String, String>) -> Unit) {
+        PlayWithDictionary(puzzle, state, enabled, dictionary = null, onChange = onChange)
+    }
+
+    @Composable
+    fun PlayWithDictionary(puzzle: PuzzleRecord, state: Map<String, String>, enabled: Boolean,
+        dictionary: Set<String>?, onChange: (Map<String, String>) -> Unit) {
         val board = remember(puzzle) { StrandsPuzzle.from(puzzle) }
         val progress = StrandsState.from(state)
         val outcome = StrandsRules.result(board, progress)
@@ -65,37 +74,38 @@ object StrandsGame : GameModule {
             Text("This saved board cannot be played: ${contentErrors.joinToString()}. Your progress has not been erased.")
             return
         }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val hint = StrandsRules.visibleHint(board, progress)
+        val hintPoints = StrandsRules.hintPoints(progress)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(board.clue, style = MaterialTheme.typography.titleLarge)
-            Text("Find ${board.answers.size} theme words. One spanning answer joins opposite edges.", style = MaterialTheme.typography.bodyMedium)
-            Text("Tap neighboring letters, including diagonals, then Enter. Lines show each route.", style = MaterialTheme.typography.bodySmall)
-            Text(outcome.summary, fontWeight = FontWeight.SemiBold)
-            StrandBoard(board, progress, canPlay) { cell -> onChange(StrandsRules.tap(board, progress, cell).toMap()) }
+            Text(outcome.summary, style = MaterialTheme.typography.bodySmall)
+            StrandBoard(board, progress, hint, canPlay) { cell -> onChange(StrandsRules.tap(board, progress, cell).toMap()) }
             val selectedWord = StrandsRules.spelling(board, progress.selected)
-            Text(if (selectedWord.isEmpty()) "Selected: —" else "Selected: $selectedWord", style = MaterialTheme.typography.titleMedium)
+            if (canPlay) Text(selectedWord, Modifier.heightIn(min = 24.dp), style = MaterialTheme.typography.titleMedium)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(enabled = canPlay && progress.selected.isNotEmpty(),
                     onClick = { onChange(StrandsRules.clear(progress).toMap()) }, modifier = Modifier.weight(1f)) { Text("Clear") }
                 Button(enabled = canPlay && progress.selected.isNotEmpty(),
-                    onClick = { onChange(StrandsRules.submit(board, progress).toMap()) }, modifier = Modifier.weight(1f)) { Text("Enter") }
+                    onClick = { onChange(StrandsRules.submit(board, progress, dictionary).toMap()) }, modifier = Modifier.weight(1f)) { Text("Enter") }
                 OutlinedButton(enabled = canPlay && progress.selected.isNotEmpty(),
                     onClick = { onChange(StrandsRules.delete(progress).toMap()) }, modifier = Modifier.weight(1f)) { Text("Delete") }
             }
             if (progress.message.isNotBlank()) Text(progress.message, style = MaterialTheme.typography.bodyMedium)
-            if (progress.found.isNotEmpty()) {
-                Text("Found words", style = MaterialTheme.typography.titleSmall)
-                progress.found.forEach { answer ->
-                    Text(if (answer.word == board.spangram) "★ ${answer.word} · spanning answer" else "✓ ${answer.word}")
+            if (canPlay) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val label = when {
+                    hint == null -> "Hint ($hintPoints/10)"
+                    progress.hintPathShown -> "Path shown"
+                    else -> "Show path ($hintPoints/10)"
+                }
+                OutlinedButton(enabled = hintPoints >= StrandsRules.hintCost && !(hint != null && progress.hintPathShown),
+                    onClick = { onChange(StrandsRules.useHint(board, progress).toMap()) }) { Text(label) }
+                if (progress.found.isNotEmpty()) TextButton(onClick = { onChange(StrandsRules.undo(progress).toMap()) }) {
+                    Text("Undo last found word")
                 }
             }
             if (outcome.status == PlayStatus.COMPLETED) puzzle.data["themeExplanation"]?.let { explanation ->
                 Text(explanation, style = MaterialTheme.typography.bodyMedium)
             }
-            TextButton(enabled = canPlay && progress.found.isNotEmpty(), onClick = { onChange(StrandsRules.undo(progress).toMap()) }) {
-                Text("Undo last found word")
-            }
-            if (canPlay) Text("Alternate routes are welcome when the remaining theme words still fit. Undo can repair an older saved route.",
-                style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -104,13 +114,15 @@ private val StrandInk = Color(0xFF27344A)
 private val StrandNeutral = Color(0xFFEDE7FC)
 private val StrandSelected = Color(0xFFBFD5FF)
 private val StrandSelectedLine = Color(0xFF789FDB)
+private val StrandHint = Color(0xFFD8EFDA)
+private val StrandHintLine = Color(0xFF82B78A)
 private val StrandSpan = Color(0xFFFFDA83)
 private val StrandSpanLine = Color(0xFFE3AF41)
 private val StrandFound = listOf(Color(0xFFBFE8D5), Color(0xFFFFD3C4), Color(0xFFE4CBFA), Color(0xFFBEE8EE))
 private val StrandFoundLine = listOf(Color(0xFF7CBCA5), Color(0xFFE8A693), Color(0xFFB394D8), Color(0xFF80BFC9))
 
 @Composable
-private fun StrandBoard(board: StrandsPuzzle, progress: StrandsState, enabled: Boolean, onCell: (Int) -> Unit) {
+private fun StrandBoard(board: StrandsPuzzle, progress: StrandsState, hint: StrandAnswer?, enabled: Boolean, onCell: (Int) -> Unit) {
     val colors = board.letters.indices.map { cell ->
         val foundIndex = progress.found.indexOfFirst { cell in it.path }
         val isSpan = foundIndex >= 0 && progress.found[foundIndex].word == board.spangram
@@ -118,6 +130,7 @@ private fun StrandBoard(board: StrandsPuzzle, progress: StrandsState, enabled: B
             isSpan -> StrandSpan
             foundIndex >= 0 -> StrandFound[foundIndex % StrandFound.size]
             cell in progress.selected -> StrandSelected
+            hint != null && cell in hint.path -> StrandHint
             else -> StrandNeutral
         }
         animateColorAsState(color, tween(220), label = "strand-cell-$cell").value
@@ -131,9 +144,11 @@ private fun StrandBoard(board: StrandsPuzzle, progress: StrandsState, enabled: B
     }
     val selectedSegments by animateFloatAsState((progress.selected.size - 1).coerceAtLeast(0).toFloat(), tween(130), label = "strand-selection-line")
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val gap = 4.dp
+        val gap = 3.dp
         val cellWidth = (maxWidth - gap * (board.columns - 1)) / board.columns
         val boardHeight = cellWidth * board.rows + gap * (board.rows - 1)
+        val letterSize = (cellWidth.value * .62f).coerceIn(12f, 38f).sp
+        val letterFit = remember(letterSize) { TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = letterSize) }
         Box(Modifier.fillMaxWidth().height(boardHeight)) {
             Canvas(Modifier.fillMaxSize()) {
                 val spacing = gap.toPx()
@@ -141,8 +156,7 @@ private fun StrandBoard(board: StrandsPuzzle, progress: StrandsState, enabled: B
                 fun center(index: Int) = Offset((index % board.columns) * (cell + spacing) + cell / 2,
                     (index / board.columns) * (cell + spacing) + cell / 2)
                 board.letters.indices.forEach { index ->
-                    drawRoundRect(colors[index], topLeft = Offset((index % board.columns) * (cell + spacing),
-                        (index / board.columns) * (cell + spacing)), size = Size(cell, cell), cornerRadius = CornerRadius(12.dp.toPx()))
+                    drawCircle(colors[index], radius = cell / 2, center = center(index))
                 }
                 fun route(path: List<Int>, color: Color, segments: Float) {
                     if (path.isEmpty()) return
@@ -156,6 +170,7 @@ private fun StrandBoard(board: StrandsPuzzle, progress: StrandsState, enabled: B
                     }
                     drawCircle(color, radius = width / 2, center = center(path.first()))
                 }
+                if (hint != null && progress.hintPathShown) route(hint.path, StrandHintLine, hint.path.lastIndex.toFloat())
                 progress.found.forEachIndexed { index, answer ->
                     route(answer.path, if (answer.word == board.spangram) StrandSpanLine else StrandFoundLine[index % StrandFoundLine.size],
                         (answer.path.size - 1) * foundReveals[index])
@@ -171,10 +186,16 @@ private fun StrandBoard(board: StrandsPuzzle, progress: StrandsState, enabled: B
                             val step = progress.selected.indexOf(cell)
                             Box(Modifier.weight(1f).aspectRatio(1f).semantics {
                                 contentDescription = "Row ${row + 1}, column ${column + 1}, letter ${board.letters[cell]}" +
-                                    when { found != null -> ", found in ${found.word}"; step >= 0 -> ", selected step ${step + 1}"; else -> "" }
+                                    when {
+                                        found != null -> ", found in ${found.word}"
+                                        step >= 0 -> ", selected step ${step + 1}"
+                                        hint != null && cell in hint.path && progress.hintPathShown -> ", hint path step ${hint.path.indexOf(cell) + 1}"
+                                        hint != null && cell in hint.path -> ", hint letter"
+                                        else -> ""
+                                    }
                             }.clickable(enabled = enabled) { onCell(cell) }.padding(2.dp), contentAlignment = Alignment.Center) {
-                                Text(board.letters[cell].toString(), style = MaterialTheme.typography.titleLarge,
-                                    color = StrandInk, fontWeight = FontWeight.Bold)
+                                BasicText(board.letters[cell].toString(), maxLines = 1, softWrap = false, autoSize = letterFit,
+                                    style = TextStyle(color = StrandInk, fontWeight = FontWeight.Bold))
                             }
                         }
                     }

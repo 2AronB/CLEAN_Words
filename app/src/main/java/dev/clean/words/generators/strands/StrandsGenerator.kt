@@ -10,6 +10,8 @@ import kotlin.math.abs
 import kotlin.random.asKotlinRandom
 
 private const val DEFAULT_STEPS = 20_000
+private const val ROWS = 8
+private const val COLUMNS = 6
 
 data class StrandsProfile(val maximumSteps: Int = DEFAULT_STEPS) {
     init { require(maximumSteps in 0..DEFAULT_STEPS) }
@@ -25,13 +27,13 @@ sealed interface StrandsGenerationResult {
 /** Selects related words and builds a full-cover, diagonally connected layout entirely offline. */
 class StrandsGenerator(private val profile: StrandsProfile = StrandsProfile()) {
     companion object {
-        const val version = "strands-layout-v1"
+        const val version = "strands-layout-v2"
         const val selectionPolicy = "semantic-set-random-connected-route-v1"
         private val bankHash by lazy { strandsSha256(StrandsThemes.entries.joinToString("\n") { theme ->
             listOf(theme.id, theme.clue, theme.explanation, theme.spanningAnswer,
                 theme.slots.joinToString("/") { it.joinToString(",") }).joinToString("|")
         }) }
-        val runtimePolicy: String get() = "$version|$selectionPolicy|${StrandsThemes.version}|$bankHash|4x5,4x6|$DEFAULT_STEPS"
+        val runtimePolicy: String get() = "$version|$selectionPolicy|${StrandsThemes.version}|$bankHash|${ROWS}x$COLUMNS|$DEFAULT_STEPS"
 
         /** Placement, clue copy and saved revision cannot disguise a repeated answer set. */
         fun semanticSignature(puzzle: PuzzleRecord): String? {
@@ -50,8 +52,10 @@ class StrandsGenerator(private val profile: StrandsProfile = StrandsProfile()) {
         theme.slots.fold(listOf(listOf(theme.spanningAnswer))) { partials, slot ->
             partials.flatMap { words -> slot.map { word -> words + word } }
         }.map { words ->
-            check(words.size == 4 && words.distinct().size == words.size && words.all { it.matches(Regex("[A-Z]{4,8}")) })
-            check(words.sumOf(String::length) in setOf(20, 24))
+            check(words.distinct().size == words.size && words.all { word ->
+                word.length in 4..10 && word.all { it in 'A'..'Z' }
+            })
+            check(words.first().length >= COLUMNS && words.sumOf(String::length) == ROWS * COLUMNS)
             Candidate(theme, words)
         }
     }.also { all -> check(all.map { it.signature }.distinct().size == all.size) }
@@ -65,8 +69,7 @@ class StrandsGenerator(private val profile: StrandsProfile = StrandsProfile()) {
         val candidate = fresh[random.nextInt(fresh.size)]
         // The first segment is the spanning answer. Shuffle the other placements.
         val words = candidate.words.take(1) + candidate.words.drop(1).shuffled(random.asKotlinRandom())
-        val columns = words.sumOf(String::length) / 4
-        val search = RouteSearch(columns, words.map(String::length), random, profile.maximumSteps, cancelled)
+        val search = RouteSearch(ROWS, COLUMNS, words.map(String::length), random, profile.maximumSteps, cancelled)
         val route = search.find()
         if (search.wasCancelled || cancelled()) return StrandsGenerationResult.Cancelled
         if (route == null) return StrandsGenerationResult.SearchLimit(search.steps)
@@ -80,13 +83,13 @@ class StrandsGenerator(private val profile: StrandsProfile = StrandsProfile()) {
             StrandAnswer(word, path)
         }
         val theme = candidate.theme
-        val board = StrandsPuzzle(4, columns, letters.concatToString(), theme.clue, theme.spanningAnswer, answers)
+        val board = StrandsPuzzle(ROWS, COLUMNS, letters.concatToString(), theme.clue, theme.spanningAnswer, answers)
         check(StrandsRules.validate(board).isEmpty()) { "Generated Stranded board failed validation" }
         val id = strandsSha256("$runtimePolicy|${profile.maximumSteps}|$seed|${candidate.signature}|${board.letters}")
         val frozen = board.snapshot("strands-generated-$id")
         return StrandsGenerationResult.Success(frozen.copy(data = frozen.data + mapOf(
             "generator" to version, "selectionPolicy" to selectionPolicy, "sourceVersion" to StrandsThemes.version,
-            "profile" to "4x$columns|${profile.maximumSteps}",
+            "profile" to "${ROWS}x$COLUMNS|${profile.maximumSteps}",
             "sourceSha256" to bankHash, "themeId" to theme.id, "themeExplanation" to theme.explanation,
             "review" to "original editorial draft; player review pending", "contentSignature" to candidate.signature,
         )), candidate.signature, search.steps)
@@ -94,19 +97,20 @@ class StrandsGenerator(private val profile: StrandsProfile = StrandsProfile()) {
 }
 
 private class RouteSearch(
+    private val rows: Int,
     private val columns: Int,
     private val lengths: List<Int>,
     private val random: Random,
     private val limit: Int,
     private val cancelled: () -> Boolean,
 ) {
-    private val cells = 4 * columns
-    private val full = (1 shl cells) - 1
+    private val cells = rows * columns
+    private val full = (1L shl cells) - 1L
     private val route = IntArray(cells)
     private val neighbors = Array(cells) { cell ->
         (0 until cells).filter { StrandsRules.adjacent(cell, it, columns) }.toIntArray()
     }
-    private val neighborMasks = IntArray(cells) { cell -> neighbors[cell].fold(0) { mask, next -> mask or (1 shl next) } }
+    private val neighborMasks = LongArray(cells) { cell -> neighbors[cell].fold(0L) { mask, next -> mask or (1L shl next) } }
     private var attemptLimit = 0
     var steps = 0
         private set
@@ -123,46 +127,46 @@ private class RouteSearch(
         return null
     }
 
-    private fun search(cell: Int, at: Int, open: Int, spanEdges: Int): Boolean {
+    private fun search(cell: Int, at: Int, open: Long, spanEdges: Int): Boolean {
         if (steps >= attemptLimit || wasCancelled) return false
         if (cancelled()) { wasCancelled = true; return false }
         steps++
         route[at] = cell
-        val remaining = open xor (1 shl cell)
+        val remaining = open xor (1L shl cell)
         val touched = if (at < lengths.first()) spanEdges or edges(cell) else spanEdges
         if (at < lengths.first()) {
             val remainingSpan = lengths.first() - 1 - at
             val row = cell / columns
             val column = cell % columns
-            val vertical = edgeDistance(touched and 3, row, 3)
+            val vertical = edgeDistance(touched and 3, row, rows - 1)
             val horizontal = edgeDistance(touched shr 2, column, columns - 1)
             if (minOf(vertical, horizontal) > remainingSpan) return false
         }
-        if (remaining == 0) return hasVariedPaths()
+        if (remaining == 0L) return hasVariedPaths()
         if (!connected(remaining)) return false
 
-        val choices = neighbors[cell].filter { remaining and (1 shl it) != 0 }.shuffled(random.asKotlinRandom())
+        val choices = neighbors[cell].filter { remaining and (1L shl it) != 0L }.shuffled(random.asKotlinRandom())
         // Once the span is placed, visit the most constrained open cells first.
-        val ordered = if (at >= lengths.first() - 1) choices.sortedBy { Integer.bitCount(neighborMasks[it] and remaining) } else choices
+        val ordered = if (at >= lengths.first() - 1) choices.sortedBy { (neighborMasks[it] and remaining).countOneBits() } else choices
         return ordered.any { search(it, at + 1, remaining, touched) }
     }
 
-    private fun connected(open: Int): Boolean {
+    private fun connected(open: Long): Boolean {
         var unseen = open
-        var frontier = Integer.lowestOneBit(open)
-        while (frontier != 0) {
-            val cell = Integer.numberOfTrailingZeros(frontier)
-            val bit = 1 shl cell
+        var frontier = open.takeLowestOneBit()
+        while (frontier != 0L) {
+            val cell = frontier.countTrailingZeroBits()
+            val bit = 1L shl cell
             unseen = unseen xor bit
             frontier = (frontier xor bit) or (neighborMasks[cell] and unseen)
         }
-        return unseen == 0
+        return unseen == 0L
     }
 
     private fun edges(cell: Int): Int {
         val row = cell / columns
         val column = cell % columns
-        return (if (row == 0) 1 else if (row == 3) 2 else 0) or
+        return (if (row == 0) 1 else if (row == rows - 1) 2 else 0) or
             (if (column == 0) 4 else if (column == columns - 1) 8 else 0)
     }
 

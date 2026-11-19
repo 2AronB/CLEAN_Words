@@ -9,6 +9,7 @@ data class BeeOpeningProgress(
     val recorded: Boolean, val foundCount: Int, val completionGoal: Int, val allWordPoints: Int,
 ) {
     val goalReached: Boolean get() = foundCount >= completionGoal
+    val wholePercent: String get() = percent.setScale(0, RoundingMode.HALF_UP).toPlainString()
 }
 
 /** Frozen, versioned quality decision. The production adapter supplies the owner's explicit choice. */
@@ -21,11 +22,26 @@ data class BeeOpeningQuality(val minimumRatioPermille: Int, val approvalVersion:
 
 object BeeOpening {
     const val SCORING = "bee-opening10-v3"
-    const val COMMON_SCORING = "bee-common-opening10-v4"
+    const val LEGACY_COMMON_SCORING = "bee-common-opening10-v4"
+    const val COMMON_SCORING = "bee-common-opening10-v5"
     const val STATE = "bee-ordered-v1"
     const val LENGTH = 10
     const val BENCHMARK_POLICY = "best10-points-desc-word-asc-v1"
     const val ROUNDING = "percent-half-up-2dp-v1"
+
+    fun revision(policy: String?): Int? = when (policy) {
+        SCORING -> 3
+        LEGACY_COMMON_SCORING -> 4
+        COMMON_SCORING -> 5
+        else -> null
+    }
+
+    internal fun openingWords(board: BeePuzzle, state: BeeState): List<String> {
+        val order = state.acceptedOrder.orEmpty()
+        return if (board.scoringVersion == LEGACY_COMMON_SCORING)
+            order.asSequence().filter { it in board.commonWords }.take(LENGTH).toList()
+        else order.take(LENGTH)
+    }
 
     fun bestTen(board: BeePuzzle, words: Set<String> = board.validWords): List<String> =
         words.sortedWith(compareByDescending<String> { BeeRules.points(board, it) }.thenBy { it }).take(LENGTH)
@@ -103,6 +119,10 @@ object BeeOpening {
         state.hintWord?.let { word ->
             if (word !in board.commonWords || !BeeRules.commonMilestonesMet(board, state)) add("Invalid saved common-word hint")
         }
+        state.hintRun?.let { run ->
+            if (run.length != 3 || board.validWords.none { run in it } || !BeeRules.commonMilestonesMet(board, state))
+                add("Invalid saved three-letter hint")
+        }
     }
 
     fun progress(board: BeePuzzle, state: BeeState): BeeOpeningProgress {
@@ -110,12 +130,11 @@ object BeeOpening {
         require(BeeRules.validate(board).isEmpty()) { "Invalid opening puzzle" }
         require(stateErrors(board, state).isEmpty()) { stateErrors(board, state).joinToString() }
         val order = state.acceptedOrder.orEmpty()
-        val opening = if (board.commonOpening) order.asSequence().filter { it in board.commonWords }.take(LENGTH).toList()
-            else order.take(LENGTH)
+        val opening = openingWords(board, state)
         val points = opening.sumOf { BeeRules.points(board, it) }
         val denominator = board.openingData.getValue("benchmarkPoints").toInt()
         val percent = BigDecimal(points).multiply(BigDecimal(100)).divide(BigDecimal(denominator), 2, RoundingMode.HALF_UP)
-        check(percent >= BigDecimal.ZERO && percent <= BigDecimal(100))
+        // The best common words are a benchmark, which a strong opening can beat.
         return BeeOpeningProgress(opening, points, denominator, percent, opening.size == LENGTH,
             order.size, board.openingData.getValue("wordTarget").toInt(), order.sumOf { BeeRules.points(board, it) })
     }

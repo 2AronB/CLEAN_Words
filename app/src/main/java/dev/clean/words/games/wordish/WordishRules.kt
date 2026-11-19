@@ -4,8 +4,12 @@ import dev.clean.words.core.GameResult
 import dev.clean.words.core.PlayStatus
 import dev.clean.words.core.PuzzleRecord
 
-enum class LetterFeedback(val symbol: String, val meaning: String) {
-    CORRECT("✓", "correct place"), ELSEWHERE("~", "elsewhere"), ABSENT("×", "absent")
+enum class LetterFeedback(val meaning: String) {
+    CORRECT("correct place"), ELSEWHERE("elsewhere"), ABSENT("absent")
+}
+
+enum class DraftWarning(val meaning: String) {
+    WRONG_POSITION("In the word, but not in this position"), NOT_IN_WORD("Not in the word")
 }
 
 object WordishRules {
@@ -65,6 +69,23 @@ object WordishRules {
             }
         }
         return evidence
+    }
+
+    fun draftWarnings(puzzle: PuzzleRecord, state: Map<String, String>): List<DraftWarning?> {
+        val history = guesses(state).map { guess -> guess to feedback(answer(puzzle), guess) }
+        val knownPresent = history.flatMap { (guess, marks) ->
+            columns.filter { marks[it] != LetterFeedback.ABSENT }.map { guess[it] }
+        }.toSet()
+        return draftCells(puzzle, state).mapIndexed { column, letter ->
+            when {
+                letter == blank -> null
+                letter !in knownPresent && history.any { (guess, _) -> letter in guess } -> DraftWarning.NOT_IN_WORD
+                letter in knownPresent && history.any { (guess, marks) ->
+                    if (marks[column] == LetterFeedback.CORRECT) guess[column] != letter else guess[column] == letter
+                } -> DraftWarning.WRONG_POSITION
+                else -> null
+            }
+        }
     }
 
     fun clear(puzzle: PuzzleRecord, state: Map<String, String>): Map<String, String> {

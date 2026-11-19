@@ -28,7 +28,7 @@ class CrosswordInputAndroidTest {
             click("Crossita")
             eventually { findText("Stay a little longer") != null }
             click("Another puzzle")
-            eventually { findText("Tap a square or clue") != null }
+            eventually { findText("Previous unfinished clue") != null }
             val attempt = latestCrossword()!!
             val board = requireNotNull(CrosswordRules.board(attempt.puzzle))
             assertNotNull(attempt.puzzle.data["generator"])
@@ -63,7 +63,7 @@ class CrosswordInputAndroidTest {
 
             // Recreation must reopen this exact frozen grid and retained cursor/letters.
             scenario.recreate()
-            eventually { findText("Tap a square or clue") != null }
+            eventually { findText("Previous unfinished clue") != null }
             assertEquals(saved.puzzle, current(attempt.id)!!.puzzle)
             assertEquals(saved.state, current(attempt.id)!!.state)
             eventually { findText("Use phone keyboard") != null }
@@ -92,7 +92,7 @@ class CrosswordInputAndroidTest {
         }
         return walk(instrumentation.uiAutomation.rootInActiveWindow)
     }
-    private fun findText(text: String) = visit { it.text?.toString()?.contains(text) == true }
+    private fun findText(text: String) = visit { it.text?.toString()?.contains(text) == true || it.contentDescription?.toString()?.contains(text) == true }
     private fun editableNode() = visit { it.isEditable }
     private fun click(text: String, exact: Boolean = false) {
         repeat(15) {

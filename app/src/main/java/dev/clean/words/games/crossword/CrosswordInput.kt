@@ -29,13 +29,19 @@ object CrosswordInput {
     }
 
     fun nextClue(board: CrosswordBoard, state: Map<String, String>): Map<String,String> {
+        return moveClue(board, state, forward = true, wrapFilled = true)
+    }
+
+    fun moveClue(board: CrosswordBoard, state: Map<String, String>, forward: Boolean,
+        wrapFilled: Boolean = false): Map<String, String> {
         val entries = orderedEntries(board)
         val current = current(board, state) ?: return state
         val start = entries.indexOf(current)
         val cells = CrosswordRules.cells(board, state)
-        val next = (1..entries.size).map { entries[(start + it) % entries.size] }
+        val step = if (forward) 1 else -1
+        val next = (1..entries.size).map { entries[Math.floorMod(start + step * it, entries.size)] }
             .firstOrNull { entry -> entry.cells.any { cells[it] == '.' } }
-            ?: entries[(start + 1) % entries.size]
+            ?: if (wrapFilled) entries[Math.floorMod(start + step, entries.size)] else return state
         val at = next.cells.firstOrNull { cells[it] == '.' } ?: next.cells.first()
         return select(board, state, at, next.direction)
     }

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "bankVersion": "connections-pilot-2026-10-26-v1",
-  "sha256": "6278aa8d8c77eb9612276fa8d0c621d8cb3674fce40d9d0d46490aa678c7a2bb",
-  "categoryCount": 20,
-  "decoyRelationCount": 5,
+  "bankVersion": "connections-pilot-2026-11-06-v2",
+  "sha256": "d11b837a39c9e3cb9978938be224eab13e45240eb63c8839b072d00d275b7c02",
+  "categoryCount": 24,
+  "decoyRelationCount": 6,
   "exampleBoardCount": 2,
   "humanReviewedCategories": 0,
   "humanReviewedBoards": 0,
@@ -160,6 +160,26 @@
           "visibleMembers": []
         },
         {
+          "relationId": "silent-k",
+          "visibleMembers": [
+            "KNEE"
+          ]
+        },
+        {
+          "relationId": "double-o",
+          "visibleMembers": [
+            "BROOM"
+          ]
+        },
+        {
+          "relationId": "cutting",
+          "visibleMembers": []
+        },
+        {
+          "relationId": "light",
+          "visibleMembers": []
+        },
+        {
           "relationId": "ball",
           "visibleMembers": [
             "BASKET",
@@ -186,6 +206,12 @@
         {
           "relationId": "eat",
           "visibleMembers": []
+        },
+        {
+          "relationId": "stick",
+          "visibleMembers": [
+            "BROOM"
+          ]
         }
       ]
     },
@@ -347,6 +373,22 @@
           "visibleMembers": []
         },
         {
+          "relationId": "silent-k",
+          "visibleMembers": []
+        },
+        {
+          "relationId": "double-o",
+          "visibleMembers": []
+        },
+        {
+          "relationId": "cutting",
+          "visibleMembers": []
+        },
+        {
+          "relationId": "light",
+          "visibleMembers": []
+        },
+        {
           "relationId": "ball",
           "visibleMembers": []
         },
@@ -372,6 +414,10 @@
         },
         {
           "relationId": "eat",
+          "visibleMembers": []
+        },
+        {
+          "relationId": "stick",
           "visibleMembers": []
         }
       ]

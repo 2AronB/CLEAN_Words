@@ -102,6 +102,7 @@ internal class WordStepsGraph(val words: List<String>) {
     /** Saturate counts at two because generation only needs to know if a second route exists. */
     fun search(
         start: Int, maxDepth: Int = words.size, safeSuggestions: Boolean = false,
+        excluded: Set<Int> = emptySet(),
         cancelled: () -> Boolean = { false },
     ): Search? {
         val distance = IntArray(words.size) { -1 }
@@ -119,7 +120,7 @@ internal class WordStepsGraph(val words: List<String>) {
             if (distance[from] == maxDepth) continue
             val nextDistance = distance[from] + 1
             for (to in neighbors[from]) {
-                if (safeSuggestions && !canSuggest(to)) continue
+                if (to in excluded || safeSuggestions && !canSuggest(to)) continue
                 if (distance[to] == -1) {
                     queue[tail++] = to
                     distance[to] = nextDistance
@@ -133,10 +134,10 @@ internal class WordStepsGraph(val words: List<String>) {
         return Search(distance, paths, parent, queue.copyOf(tail))
     }
 
-    fun shortestRoute(from: String, to: String): List<String>? {
+    fun shortestRoute(from: String, to: String, excluded: Set<Int> = emptySet()): List<String>? {
         val start = index(from) ?: return null
         val target = index(to) ?: return null
-        val search = checkNotNull(search(start, safeSuggestions = true))
+        val search = checkNotNull(search(start, safeSuggestions = true, excluded = excluded))
         if (search.distance[target] == -1) return null
         return generateSequence(target) { search.parent[it].takeIf { index -> index >= 0 } }
             .map(words::get).toList().asReversed()

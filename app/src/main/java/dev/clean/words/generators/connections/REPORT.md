@@ -1,3 +1,43 @@
+## Wordplay mix qualification — 2026-11-08
+
+The v3 selector requires one or two wordplay groups per board. It keeps the
+v2 bank, two cross-group decoy triples, and one modeled partition. The v2
+selector is available for reproducing the baseline. Saved puzzles still use
+their frozen words, senses, order, and rules.
+
+An offline 1,000-seed probe with a rolling 100-board exclusion window found
+233 boards with zero wordplay groups and 37 with three under v2. The v3 mix
+produced 229 boards with one wordplay group and 771 with two. All starts
+succeeded under both selectors. Distinct signatures went from 978 to 973,
+intended categories from 12 to 11, and worst search from 1,114 to 1,118 steps
+against the 250,000-step limit. These counts describe the board structure.
+Phone play is needed to judge the opening foothold and the fairness of the
+decoys, including familiar compounds that fit a plausible wrong group.
+
+All 26 focused JVM tests passed. The independent 200-seed and rolling-100
+qualification runs each generated 200 distinct boards with both decoys and the
+required mix. The slowest search used 1,067 steps in these runs.
+
+## Mixed-groups qualification — 2026-11-06
+
+The v2 bank has 24 intended categories and six decoy relations. It adds
+letter patterns, cutting verbs, LIGHT suffix compounds and the STICK decoy.
+The selector shuffles filler categories and allows at most two compounds per
+board. Every board still requires two distinct cross-group decoy triples and
+one modeled partition. The canonical bank SHA-256 is
+`e2ced1ee32fed5d856313afdf5d1ae614123a5ed87120df7bb8b4c50541eefb9`.
+
+The independent 200-seed and rolling-100 runs each produced 200 distinct
+boards with zero failures. Each pass used 12 intended categories and all
+four types across 800 groups: 490 semantic, 258 compound, 34 sense and 18
+letter pattern. The STICK decoy appeared in 48 boards per pass. The slowest
+search took 986 counted steps. These are machine checks. Player fairness
+and perceived variety still need review.
+
+Node validation and pinned conversion passed. Standalone JUnit passed 26
+rules, generator and qualification tests. The host app build and emulator
+checks belong to the coordinated integration run.
+
 # Connections composer qualification — 2026-10-26
 
 Input: 20 original AI-authored intended categories/121 member records and five

@@ -60,6 +60,19 @@ object AttemptRules {
             startedAt = now.toString(), updatedAt = now.toString(), result = game.result(puzzle, emptyMap()))
     }
 
+    /** Keep already recorded scores and ended history on v4. Repair only live, unrecorded openings. */
+    fun repairBeeOpenings(library: Library): Library = Library(library.attempts.map { attempt ->
+        if (attempt.gameId != "bee" || attempt.puzzle.data["scoringVersion"] != BeeOpening.LEGACY_COMMON_SCORING ||
+            attempt.state["ended"] == "true") return@map attempt
+        val progress = AttemptPresentation.inspect(attempt).opening ?: return@map attempt
+        if (progress.recorded) return@map attempt
+        val policy = BeeOpening.COMMON_SCORING
+        val puzzle = attempt.puzzle.copy(revision = requireNotNull(BeeOpening.revision(policy)),
+            data = attempt.puzzle.data + ("scoringVersion" to policy))
+        val result = BeeRules.result(BeePuzzle.from(puzzle), BeeState.from(attempt.state))
+        attempt.copy(puzzle = puzzle, result = result.copy(status = attempt.result.status))
+    })
+
     fun update(attempt: Attempt, state: Map<String, String>, game: GameModule, now: Instant): Attempt {
         require(AttemptPresentation.inspect(attempt).errors.isEmpty() &&
             AttemptPresentation.inspect(attempt.copy(state = state)).errors.isEmpty()) {
@@ -75,13 +88,14 @@ object AttemptRules {
             if (after.ended) require(before.found == after.found && before.acceptedOrder.orEmpty() == after.acceptedOrder.orEmpty()) {
                 "Bee can only reveal answers after saving the current words"
             }
-            if (after.hintWord != before.hintWord) {
+            require(after.hintWord == before.hintWord) { "The original Bee hint is preserved" }
+            if (after.hintRun != before.hintRun) {
                 val expected = BeeRules.revealHint(BeePuzzle.from(attempt.puzzle), before)
                 require(expected != before && after == expected.copy(editRevision = after.editRevision)) {
-                    "Bee can reveal one hint after both milestones"
+                    "Bee can reveal one three-letter hint after both milestones"
                 }
             }
-            if (attempt.puzzle.data["scoringVersion"] in setOf(BeeOpening.SCORING, BeeOpening.COMMON_SCORING)) {
+            if (BeeOpening.revision(attempt.puzzle.data["scoringVersion"]) != null) {
                 val oldOrder = before.acceptedOrder.orEmpty()
                 require(after.acceptedOrder.orEmpty().take(oldOrder.size) == oldOrder &&
                     after.editRevision >= before.editRevision &&

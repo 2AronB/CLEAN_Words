@@ -143,4 +143,56 @@ class StrandsRulesTest {
         assertEquals(StrandCompletionCheck.LIMIT_REACHED,
             StrandsRules.completionCheck(garden, listOf(StrandAnswer("FLOWERS", route)), maximumSteps = 0))
     }
+
+    @Test fun bonusPointsRequireDistinctValidOffThemeWords() {
+        val flowers = puzzle.answers.first { it.word == "FLOWERS" }.path
+        val dictionary = StrandsRules.readDictionary("flow\nflower\nflowers\nlow\n")
+        val four = StrandsRules.submit(puzzle, StrandsState(selected = flowers.take(4)), dictionary)
+        assertEquals(1, StrandsRules.hintPoints(four))
+        assertTrue(four.selected.isEmpty())
+        val duplicate = StrandsRules.submit(puzzle, four.copy(selected = flowers.take(4)), dictionary)
+        assertEquals(1, StrandsRules.hintPoints(duplicate))
+        val tooShort = StrandsRules.submit(puzzle, duplicate.copy(selected = flowers.subList(1, 4)), dictionary)
+        assertEquals(1, StrandsRules.hintPoints(tooShort))
+        val six = StrandsRules.submit(puzzle, tooShort.copy(selected = flowers.take(6)), dictionary)
+        assertEquals(4, StrandsRules.hintPoints(six))
+        val themed = StrandsRules.submit(puzzle, six.copy(selected = flowers), dictionary)
+        assertEquals(4, StrandsRules.hintPoints(themed))
+        assertEquals(1, StrandsRules.result(puzzle, themed).score)
+        assertEquals(themed, StrandsState.from(themed.toMap()))
+    }
+
+    @Test fun eachHintStageSpendsTenAndThePathRemainsUntilFound() {
+        val low = StrandsState(bonusWords = setOf("FLOWER", "CARROT", "LEAVES"))
+        assertEquals(9, StrandsRules.hintPoints(low))
+        assertEquals(low, StrandsRules.useHint(puzzle, low))
+        val enough = low.copy(bonusWords = low.bonusWords + "INTERCONTINENTAL")
+        val letters = StrandsRules.useHint(puzzle, enough)
+        assertEquals(12, StrandsRules.hintPoints(letters))
+        assertNotNull(StrandsRules.visibleHint(puzzle, letters))
+        assertFalse(letters.hintPathShown)
+        val path = StrandsRules.useHint(puzzle, letters)
+        assertEquals(2, StrandsRules.hintPoints(path))
+        assertEquals(letters.hint, path.hint)
+        assertTrue(path.hintPathShown)
+        assertEquals(path, StrandsState.from(path.toMap()))
+        val found = StrandsRules.submit(puzzle, path.copy(selected = path.hint!!.path))
+        assertNull(found.hint)
+        assertFalse(found.hintPathShown)
+        assertTrue(StrandsRules.result(puzzle, found).assisted)
+    }
+
+    @Test fun hintReroutesWithAFullCoverAfterAnAlternateAnswer() {
+        val board = StrandsPuzzle.from(StrandsContent.puzzles.first { it.id == "strands-colors-v1" })
+        val yellow = board.answers.first { it.word == "YELLOW" }
+        val purplePath = listOf(19, 20, 14, 15, 10, 17)
+        val state = StrandsState(selected = purplePath, hint = yellow, hintPathShown = true, hintsUsed = 2)
+        val advanced = StrandsRules.submit(board, state)
+        val rerouted = requireNotNull(StrandsRules.visibleHint(board, advanced))
+        assertNotEquals(yellow.path, rerouted.path)
+        assertEquals(yellow.word, rerouted.word)
+        assertEquals(2, advanced.hintsUsed)
+        assertTrue(advanced.hintPathShown)
+        assertEquals(StrandCompletionCheck.SOLVABLE, StrandsRules.completionCheck(board, advanced.found + rerouted))
+    }
 }

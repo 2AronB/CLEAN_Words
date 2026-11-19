@@ -13,6 +13,7 @@ class ConnectionsQualificationTest {
             val history = ArrayDeque<String>()
             val signatures = mutableSetOf<String>()
             val categories = sortedMapOf<String, Int>()
+            val relationTypes = sortedMapOf<String, Int>()
             val decoyPairs = sortedMapOf<String, Int>()
             val failures = sortedMapOf<String, Int>()
             val rejections = sortedMapOf<String, Int>()
@@ -32,6 +33,12 @@ class ConnectionsQualificationTest {
                         assertFalse(result.signature in recent)
                         assertEquals(result.signature, ConnectionsGenerator.semanticSignature(result.puzzle))
                         assertTrue(result.diagnostics.decoys.all { it.members.size == 3 && it.groupsSpanned >= 2 })
+                        val groups = result.diagnostics.chosenCategoryIds.map { id -> bank.categories.first { it.id == id } }
+                        assertTrue(groups.count { it.wordplay } in 1..2)
+                        assertEquals(ConnectionsGenerator.POLICY, result.puzzle.data["selectionPolicy"])
+                        val types = groups.map { it.relationType }
+                        assertTrue(types.count { it == "compound" } <= 2)
+                        types.forEach { relationTypes[it] = (relationTypes[it] ?: 0) + 1 }
                         signatures.add(result.signature)
                         if (rolling) {history.addLast(result.signature);if(history.size > 100) history.removeFirst()}
                         result.diagnostics.chosenCategoryIds.forEach { categories[it] = (categories[it] ?: 0) + 1 }
@@ -52,8 +59,9 @@ class ConnectionsQualificationTest {
                 }
             }
             times.sort()
-            println("CONNECTIONS_QUALIFICATION rolling100=$rolling seeds=200 distinct=${signatures.size} failures=$failures minDecoys=$minDecoys worstSteps=$worstSteps worstCandidates=$worstCandidates p50us=${times[99]} p95us=${times[189]} maxus=${times.last()} categoryReuse=$categories decoyPairs=$decoyPairs rejections=$rejections bankHash=${bank.contentSha256} sourceHash=${bank.sourceSha256} humanReviews=0")
+            println("CONNECTIONS_QUALIFICATION rolling100=$rolling seeds=200 distinct=${signatures.size} failures=$failures minDecoys=$minDecoys worstSteps=$worstSteps worstCandidates=$worstCandidates p50us=${times[99]} p95us=${times[189]} maxus=${times.last()} categoryReuse=$categories relationTypes=$relationTypes decoyPairs=$decoyPairs rejections=$rejections bankHash=${bank.contentSha256} sourceHash=${bank.sourceSha256} humanReviews=0")
             assertTrue("Actual bank failed: $failures", failures.isEmpty())
+            assertEquals(setOf("semantic", "sense", "letter-pattern", "compound"), relationTypes.keys)
         }
     }
 }

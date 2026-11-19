@@ -42,10 +42,11 @@ fun GameActions(
     onClear: () -> Unit, onEnter: () -> Unit, onDelete: () -> Unit,
     enabled: Boolean = true, clearEnabled: Boolean = true,
     enterEnabled: Boolean = true, deleteEnabled: Boolean = true,
+    contentPadding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.material3.ButtonDefaults.ContentPadding,
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = onClear, enabled = enabled && clearEnabled, modifier = Modifier.weight(1f)) { Text("Clear") }
-        Button(onClick = onEnter, enabled = enabled && enterEnabled, modifier = Modifier.weight(1f)) { Text("Enter") }
-        OutlinedButton(onClick = onDelete, enabled = enabled && deleteEnabled, modifier = Modifier.weight(1f)) { Text("Delete") }
+        OutlinedButton(onClick = onClear, enabled = enabled && clearEnabled, contentPadding = contentPadding, modifier = Modifier.weight(1f)) { Text("Clear") }
+        Button(onClick = onEnter, enabled = enabled && enterEnabled, contentPadding = contentPadding, modifier = Modifier.weight(1f)) { Text("Enter") }
+        OutlinedButton(onClick = onDelete, enabled = enabled && deleteEnabled, contentPadding = contentPadding, modifier = Modifier.weight(1f)) { Text("Delete") }
     }
 }

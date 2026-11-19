@@ -13,6 +13,13 @@ object ConnectionsRules {
             puzzle.data["group.$i.explanation"].orEmpty())
     }
 
+    fun wordExplanation(puzzle: PuzzleRecord, group: ConnectionsGroup, tile: Int): String {
+        val word = group.words[tile % 4]
+        return puzzle.data["group.${tile / 4}.sense.${tile % 4}"]
+            ?: Regex("(?:^|\\s)${Regex.escape(word)}: ([^;]+)").find(group.explanation)?.groupValues?.get(1)
+            ?: group.explanation
+    }
+
     fun validate(puzzle: PuzzleRecord): List<String> = buildList {
         if (puzzle.id.isBlank()) add("Missing puzzle identity")
         val groups = groups(puzzle)
@@ -61,21 +68,29 @@ object ConnectionsRules {
     fun clear(state: Map<String, String>): Map<String, String> =
         if (result(state).status != PlayStatus.IN_PROGRESS) state else state + mapOf("selected" to "", "message" to "")
 
+    fun repeatedGuessFeedback(state: Map<String, String>): String? {
+        val selected = selection(state)
+        if (selected.size != 4 || guessKey(selected) !in mistakes(state)) return null
+        return if (isOneAway(selected)) "Already tried · 1 away" else "Already tried"
+    }
+
     fun submit(puzzle: PuzzleRecord, state: Map<String, String>): Map<String, String> {
         if (result(state).status != PlayStatus.IN_PROGRESS) return state
         val selected = selection(state)
         if (selected.size != 4) return state + ("message" to "Select exactly four tiles before submitting.")
         val group = (0..3).firstOrNull { i -> selected == (i * 4 until i * 4 + 4).toSet() }
         if (group != null) {
-            return state + mapOf("solved" to (solved(state) + group).sorted().joinToString(","),
+            return state + mapOf("solved" to (solved(state) + group).joinToString(","),
                 "selected" to "", "message" to "Found: ${groups(puzzle)[group].label}")
         }
-        val key = selected.sorted().joinToString("-")
+        val key = guessKey(selected)
         if (key in mistakes(state)) return state + ("message" to "You already tried this group. No additional mistake counted.")
         val wrong = mistakes(state) + key
-        val oneAway = selected.groupingBy { it / 4 }.eachCount().values.any { it == 3 }
         return state + mapOf("mistakes" to wrong.joinToString(";"), "message" to
             if (wrong.size == 4) "Four mistakes. The remaining groups are revealed below."
-            else if (oneAway) "One away: three of those tiles belong together." else "Not a group. Try a different connection.")
+            else if (isOneAway(selected)) "One away: three of those tiles belong together." else "Not a group. Try a different connection.")
     }
+
+    private fun guessKey(selection: Set<Int>) = selection.sorted().joinToString("-")
+    private fun isOneAway(selection: Set<Int>) = selection.groupingBy { it / 4 }.eachCount().values.any { it == 3 }
 }

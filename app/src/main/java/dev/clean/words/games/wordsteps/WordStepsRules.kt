@@ -65,6 +65,24 @@ object WordStepsRules {
     fun route(puzzle: PuzzleRecord, state: Map<String, String>): List<String> =
         WordStepsBoard.from(puzzle)?.let { readRoute(it, state) }.orEmpty()
 
+    fun replaceLetter(puzzle: PuzzleRecord, state: Map<String, String>, column: Int, letter: Char): Map<String, String> {
+        val current = route(puzzle, state).lastOrNull() ?: return state
+        if (column !in current.indices || letter !in 'A'..'Z' || current[column] == letter) return state
+        val next = submit(puzzle, state, current.replaceRange(column, column + 1, letter.toString()))
+        return if (next["route"] == state["route"]) state else next
+    }
+
+    fun isDeadEnd(puzzle: PuzzleRecord, state: Map<String, String>): Boolean {
+        val board = WordStepsBoard.from(puzzle) ?: return false
+        val route = readRoute(board, state) ?: return false
+        if (route.size == 1 || route.last() == board.target) return false
+        val graph = WordStepsLexicon.graph
+        val start = checkNotNull(graph.index(route.last()))
+        val target = checkNotNull(graph.index(board.target))
+        val search = checkNotNull(graph.search(start, excluded = earlierWords(graph, route)))
+        return search.distance[target] == -1
+    }
+
     fun submit(puzzle: PuzzleRecord, state: Map<String, String>, word: String): Map<String, String> {
         val board = WordStepsBoard.from(puzzle) ?: return state
         val route = readRoute(board, state) ?: return state
@@ -92,7 +110,9 @@ object WordStepsRules {
         val board = WordStepsBoard.from(puzzle) ?: return state
         val route = readRoute(board, state) ?: return state
         if (route.last() == board.target) return state
-        val next = WordStepsLexicon.graph.shortestRoute(route.last(), board.target)?.getOrNull(1)
+        val graph = WordStepsLexicon.graph
+        val next = (graph.shortestRoute(route.last(), board.target, earlierWords(graph, route))
+            ?: graph.shortestRoute(route.last(), board.target))?.getOrNull(1)
             ?: return state + ("message" to "No suggestion from this word. Try undoing a step.")
         return state + mapOf("assisted" to "true", "message" to "Try $next next.")
     }
@@ -124,6 +144,9 @@ object WordStepsRules {
 
     private fun saveRoute(state: Map<String, String>, route: List<String>) =
         state + mapOf("route" to route.joinToString(","), "message" to "")
+
+    private fun earlierWords(graph: WordStepsGraph, route: List<String>): Set<Int> =
+        route.dropLast(1).mapNotNull(graph::index).toSet()
 
     private fun oneChange(from: String, to: String) = from.indices.count { from[it] != to[it] } == 1
 }

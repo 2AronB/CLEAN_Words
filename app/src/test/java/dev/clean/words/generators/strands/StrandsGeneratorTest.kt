@@ -47,6 +47,8 @@ class StrandsGeneratorTest {
             themes += result.puzzle.data.getValue("themeId")
             semanticSets += result.signature
             val board = StrandsPuzzle.from(result.puzzle)
+            assertEquals(8, board.rows)
+            assertEquals(6, board.columns)
             layouts += "${board.columns}:${board.answers.joinToString("|") { it.path.joinToString(",") }}"
             assertEquals(emptyList<String>(), StrandsRules.validate(board))
             assertTrue(board.answers.any { answer -> answer.path.zipWithNext().any { (a, b) ->

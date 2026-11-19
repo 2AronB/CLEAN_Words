@@ -104,8 +104,14 @@ object CrosswordRules {
         val updated = cells(board, state).toCharArray()
         updated[index] = normalized.firstOrNull() ?: '.'
         val checked = checked(state) - index
-        return state + mapOf("cells" to updated.concatToString(), "checked" to checked.sorted().joinToString(","))
+        val next = state + mapOf("cells" to updated.concatToString(), "checked" to checked.sorted().joinToString(","))
+        // Older snapshots with a cell grid have no record of overwritten or deleted letters.
+        val typed = lettersTyped(state) ?: if ("cells" !in state) 0L else return next
+        val increment = if (normalized.isEmpty()) 0L else 1L
+        return next + ("lettersTyped" to (typed.coerceAtMost(Long.MAX_VALUE - increment) + increment).toString())
     }
+
+    fun lettersTyped(state: Map<String, String>): Long? = state["lettersTyped"]?.toLongOrNull()?.takeIf { it >= 0L }
 
     fun checked(state: Map<String, String>): Set<Int> = state["checked"].orEmpty().split(',')
         .mapNotNull { it.toIntOrNull() }.filter { it in 0..48 }.toSet()

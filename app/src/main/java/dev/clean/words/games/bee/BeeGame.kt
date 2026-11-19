@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -21,11 +22,14 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import dev.clean.words.core.GameModule
 import dev.clean.words.core.GameResult
@@ -39,7 +43,7 @@ import kotlin.math.sin
 object BeeGame : GameModule {
     override val id = "bee"
     override val title = "Speling Bee"
-    override val description = "Build words around one essential letter."
+    override val description = "One letter rules the hive."
     override val puzzles = BeeContent.puzzles
     override fun result(puzzle: PuzzleRecord, state: Map<String, String>): GameResult =
         BeeRules.result(BeePuzzle.from(puzzle), BeeState.from(state))
@@ -63,6 +67,8 @@ object BeeGame : GameModule {
         val input = remember(puzzle.id) { BeeInputBuffer(BeeState.from(state), ordered = board.opening) }
         var progress by remember(puzzle.id) { mutableStateOf(input.current) }
         var confirmEnd by remember(puzzle.id) { mutableStateOf(false) }
+        var showHint by rememberSaveable(puzzle.id) { mutableStateOf(false) }
+        var showGoal by rememberSaveable(puzzle.id) { mutableStateOf(false) }
         SideEffect { progress = input.acceptExternal(BeeState.from(state)) }
         fun edit(transform: (BeeState) -> BeeState) {
             if (!enabled || input.current.ended) return
@@ -89,6 +95,36 @@ object BeeGame : GameModule {
             return
         }
         val focus = LocalFocusManager.current
+        val hintLocked = opening?.recorded != true || !goalReached
+        if (showGoal) {
+            AlertDialog(onDismissRequest = { showGoal = false },
+                title = { Text(if (board.legacy) "Points goal" else "Word goal") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (board.legacy) {
+                            Text("This older Bee’s goal is 70% of the points available from its ${board.goalWords.size} familiar words, rounded up: ${board.target} points.")
+                            Text("Only those words earn goal points. Other accepted words still add to your total.")
+                        } else {
+                            Text("This Bee has ${board.goalWords.size} familiar words. The goal is 70% of that list, rounded up: ${board.wordTarget} words.")
+                            Text("Every accepted word counts toward the goal.")
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showGoal = false }) { Text("OK") } })
+        }
+        if (showHint) {
+            val run = progress.hintRun
+            val text = when {
+                run != null -> {
+                    val count = BeeRules.remainingWithRun(board, progress, run)
+                    "_${run}_ is in $count unguessed ${if (count == 1) "word" else "words"}."
+                }
+                hintLocked -> "Hint unlocks after the opening score and word goal."
+                else -> "You found every word."
+            }
+            AlertDialog(onDismissRequest = { showHint = false }, title = { Text("Hint") },
+                text = { Text(text) }, confirmButton = { TextButton(onClick = { showHint = false }) { Text("OK") } })
+        }
         if (confirmEnd) {
             AlertDialog(
                 onDismissRequest = { confirmEnd = false },
@@ -104,59 +140,37 @@ object BeeGame : GameModule {
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Center letter: ${board.center}", style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f))
-                TextButton(enabled = enabled, onClick = {
-                    focus.clearFocus()
-                    confirmEnd = true
-                }) { Text("End puzzle") }
-            }
-            Text("Four letters or more. Always include the center. Letters may repeat.", style = MaterialTheme.typography.bodySmall)
-            if (opening != null) {
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        val title = when {
-                            board.commonOpening && opening.recorded -> "Common opening: ${opening.percent.toPlainString()}%"
-                            board.commonOpening -> "Common opening ${opening.words.size}/10 · ${opening.percent.toPlainString()}% so far"
-                            opening.recorded -> "Recorded opening: ${opening.percent.toPlainString()}%"
-                            else -> "Opening ${opening.words.size}/10 · provisional ${opening.percent.toPlainString()}%"
+            Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (opening != null) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text("Opening score", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            Text("${opening.wholePercent}%", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         }
-                        Text(title, style = MaterialTheme.typography.titleMedium)
-                        Text("${opening.points}/${opening.benchmark} opening points", style = MaterialTheme.typography.bodyMedium)
-                        Text(when {
-                            opening.recorded -> "Score fixed. Keep playing for the word goal and more points."
-                            board.commonOpening -> "Your first ten common words are scored against the best ten common words on this board. Every valid word counts toward your word goal."
-                            else -> "Choose carefully: each accepted word takes one opening slot. Rejected or duplicate words take none. You can leave and resume; after ten, your score is recorded and you may keep playing."
-                        }, style = MaterialTheme.typography.bodySmall)
-                        if (!board.commonOpening)
-                            Text("Score fairness is provisional. See Help for scoring details.", style = MaterialTheme.typography.bodySmall)
+                        val length = BeeOpening.LENGTH
+                        val commonOnly = board.scoringVersion == BeeOpening.LEGACY_COMMON_SCORING
+                        val status = if (opening.recorded) "Locked after $length ${if (commonOnly) "common words" else "words"}"
+                            else "${opening.words.size}/$length ${if (commonOnly) "common words" else "accepted"}"
+                        val benchmark = if (board.commonOpening) "common words" else "accepted words"
+                        Text("$status · Best $length $benchmark = 100%", style = MaterialTheme.typography.bodySmall)
                     }
+                    val goalScore = if (board.legacy) BeeRules.goalScore(board, progress) else found.size
+                    val goal = if (board.legacy) board.target else board.wordTarget
+                    val animated by animateFloatAsState((goalScore.toFloat() / goal).coerceIn(0f, 1f), tween(450), label = "Bee daily progress")
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (board.legacy) "Goal · $goalScore/$goal points" else "Word goal · $goalScore/$goal",
+                            style = MaterialTheme.typography.bodyMedium, textDecoration = TextDecoration.Underline,
+                            modifier = Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = "Explain the goal") {
+                                focus.clearFocus()
+                                showGoal = true
+                            }.padding(vertical = 4.dp))
+                        Text("${BeeRules.totalScore(board, progress)} points", style = MaterialTheme.typography.labelLarge)
+                    }
+                    LinearProgressIndicator(progress = { animated }, modifier = Modifier.fillMaxWidth(),
+                        trackColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .18f))
                 }
-            }
-            Honeycomb(board.center, outerLetters, enabled) { letter ->
-                edit { it.copy(entry = (it.entry + letter).take(32), message = "") }
-            }
-            val availableHint = BeeRules.availableHint(board, progress)
-            Row(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(enabled = enabled, onClick = {
-                    val shuffled = outerLetters.toList().shuffled().joinToString("")
-                    outerLetters = if (shuffled == outerLetters) shuffled.drop(1) + shuffled.first() else shuffled
-                }) { Text("Shuffle letters") }
-                if (board.commonOpening) {
-                    OutlinedButton(enabled = enabled && availableHint != null,
-                        onClick = { edit { BeeRules.revealHint(board, it) } }) { Text("Show hint") }
-                }
-            }
-            if (board.commonOpening) {
-                val hint = progress.hintWord
-                Text(when {
-                    hint != null -> "Hint: $hint"
-                    opening?.recorded != true || !goalReached -> "Hint unlocks after the opening score and word goal."
-                    availableHint == null -> "You found all the common words."
-                    else -> "Reveal one of the longest common words left."
-                }, style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
             OutlinedTextField(value = progress.entry, onValueChange = { value ->
                 edit { it.copy(entry = value.uppercase(Locale.ROOT).filter { c -> c in 'A'..'Z' }.take(32), message = "") }
@@ -164,6 +178,9 @@ object BeeGame : GameModule {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { edit { BeeRules.submit(board, it) } }),
                 modifier = Modifier.fillMaxWidth())
+            Honeycomb(board.center, outerLetters, enabled) { letter ->
+                edit { it.copy(entry = (it.entry + letter).take(32), message = "") }
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(enabled = enabled && progress.entry.isNotEmpty(), onClick = { edit { it.copy(entry = "", message = "") } }, modifier = Modifier.weight(1f)) { Text("Clear") }
                 Button(enabled = enabled && progress.entry.isNotBlank(), onClick = { edit { BeeRules.submit(board, it) } },
@@ -171,31 +188,37 @@ object BeeGame : GameModule {
                 OutlinedButton(enabled = enabled && progress.entry.isNotEmpty(), onClick = { edit { it.copy(entry = it.entry.dropLast(1), message = "") } }, modifier = Modifier.weight(1f)) { Text("Delete") }
             }
             AnimatedContent(targetState = progress.message, label = "Bee word feedback") { message ->
-                if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
-            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val fraction = if (board.legacy) BeeRules.goalScore(board, progress).toFloat() / board.target
-                        else found.size.toFloat() / board.wordTarget
-                    val animated by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(450), label = "Bee daily progress")
-                    Text(if (board.legacy) "Saved puzzle · original completion rules" else if (board.opening) "Completion goal: find ${board.wordTarget} words" else "Daily goal: find ${board.wordTarget} words",
-                        style = MaterialTheme.typography.titleMedium)
-                    LinearProgressIndicator(progress = { animated }, modifier = Modifier.fillMaxWidth(),
-                        trackColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = .18f))
-                    Text(if (board.legacy) "This older puzzle keeps its original score and completion. New puzzles count every accepted word equally."
-                        else "${found.size}/${board.wordTarget} words · every accepted word counts", style = MaterialTheme.typography.bodyMedium)
-                    Text("${BeeRules.totalScore(board, progress)} ${if (board.opening) "all-word points" else "points"} · ${found.size} words found", style = MaterialTheme.typography.labelLarge)
+            Row(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val colors = MaterialTheme.colorScheme
+                Button(enabled = enabled,
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.tertiary, contentColor = colors.onTertiary),
+                    onClick = {
+                        val shuffled = outerLetters.toList().shuffled().joinToString("")
+                        outerLetters = if (shuffled == outerLetters) shuffled.drop(1) + shuffled.first() else shuffled
+                    }) { Text("Shuffle letters") }
+                if (board.commonOpening) {
+                    Button(enabled = enabled,
+                        modifier = Modifier.semantics { stateDescription = if (hintLocked) "Locked" else "Unlocked" },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (hintLocked) colors.surfaceVariant else colors.primary,
+                            contentColor = if (hintLocked) colors.onSurfaceVariant else colors.onPrimary,
+                        ),
+                        onClick = {
+                            focus.clearFocus()
+                            if (!hintLocked && input.current.hintRun == null && found.size < board.validWords.size)
+                                edit { BeeRules.revealHint(board, it) }
+                            showHint = true
+                        }) { Text("Show hint") }
                 }
             }
-            if (goalReached) Text(
-                when {
-                    board.commonOpening && opening?.recorded == false -> "Word goal reached ✓ Find ten common words to record your opening."
-                    opening != null && !opening.recorded -> "Completion goal reached ✓ Opening still unfinished (${opening.words.size}/10). Resume any time to record it."
-                    opening != null -> "Completion goal reached ✓ Opening recorded. Keep exploring if you like."
-                    else -> "Daily goal reached ✓ Keep exploring if you like."
-                }, fontWeight = FontWeight.SemiBold)
+            TextButton(enabled = enabled, onClick = {
+                focus.clearFocus()
+                confirmEnd = true
+            }) { Text("End puzzle") }
             Text("Words by length", style = MaterialTheme.typography.titleMedium)
-            Text("Each bar shows all accepted words of that length. You do not need every word to reach the completion goal.", style = MaterialTheme.typography.bodySmall)
             val lengths = remember(board, found) { BeeRules.lengthProgress(board, progress) }
             lengths.forEach { bucket ->
                 val fraction by animateFloatAsState(bucket.found.toFloat() / bucket.total, tween(450), label = "${bucket.length}-letter progress")
@@ -211,7 +234,6 @@ object BeeGame : GameModule {
             AnimatedContent(targetState = (if (board.opening) progress.acceptedOrder.orEmpty() else found.sorted()).joinToString(" · ").ifEmpty { "None yet" }, label = "Found Bee words") {
                 Text(it)
             }
-            Text("Points: four letters = 1; longer words = their length. Using all seven letters adds 7.", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -230,7 +252,7 @@ private fun EndedBee(board: BeePuzzle, state: BeeState, found: Set<String>, goal
                 Text("$goal · ${BeeRules.totalScore(board, state)} total points")
                 if (opening != null) {
                     val label = if (board.commonOpening) "Common opening" else "Opening"
-                    Text(if (opening.recorded) "$label score: ${opening.percent.toPlainString()}%"
+                    Text(if (opening.recorded) "$label score: ${opening.wholePercent}%"
                         else "$label unfinished · ${opening.words.size}/10 words", style = MaterialTheme.typography.bodyMedium)
                 }
             }
@@ -290,7 +312,7 @@ private fun Honeycomb(center: Char, outerLetters: String, enabled: Boolean, onLe
     val colors = listOf(Color(0xFFFFD56B), Color(0xFFB9C8FF), Color(0xFFC5EBC6), Color(0xFFFFC3D4),
         Color(0xFFC7DDF6), Color(0xFFD8C2F0), Color(0xFFFFD4AF))
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val side = minOf(maxWidth, 292.dp)
+        val side = minOf(maxWidth, 321.dp)
         val cellSize = side * BeeGeometry.diameter(6)
         Box(Modifier.size(side)) {
             locations.forEachIndexed { index, position ->

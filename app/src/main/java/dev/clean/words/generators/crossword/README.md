@@ -7,19 +7,17 @@ Default dimensions are 7×7; a 5×5 profile remains supported for qualification.
 There is no completed-board catalog. Bundled inputs are answer/sense/clue records
 and blank grid masks, filled at request time using crossing constraints.
 
-The AI-authored context-clue revision uses general American English. Its two
-clues per answer live in `tools/generation/crossword/moderate.tsv` and replace
-the original `pilot.tsv` wording for new puzzles. The clues aim for a mix of
-approachable starting points and entries that benefit from crossing letters.
-Player difficulty calibration is pending. The app bundles the bank locally.
+The AI-authored clues use general American English. The 424 answers have two
+clues each in `tools/generation/crossword/moderate.tsv` and `long.tsv`. The clues
+aim for a mix of approachable starting points and entries that benefit from
+crossing letters. Player difficulty calibration is pending. The app bundles
+the bank locally.
 
 Templates span their full dimensions and have connected open cells, both
 directions, minimum three-letter runs and complete clue coverage. Single-cell
 cross-runs are not entries; cells need not be checked in both directions. Grid
-symmetry is not required. Larger masks use 10–12 clues of 3–5 letters, making more
-work than the six-clue starter without forcing obscure long answers. The pilot
-bank contains 3–5-letter answers; longer-answer content is future expansion.
-Size means board size, not a promise of seven-letter answers.
+symmetry is optional. The 14 current 7×7 masks each use 30–33 playable squares
+and 10–13 clues, including two or three entries of six or seven letters.
 
 Search uses Java Random under pinned versions, minimum remaining candidates,
 unique answers, 250,000 recursive states and at most 32 template attempts. The
@@ -42,5 +40,5 @@ Old answers can recur with other clues. A finite pilot cannot promise endless
 novelty; failure/exhaustion never weakens constraints or opens a starter silently.
 
 Qualification and limitations are in REPORT.md. Next bounded content work:
-human review/correction, broader answer coverage and natural genuinely different
-clues, then qualified longer-answer layouts. No numeric difficulty is advertised.
+human review and correction, broader answer coverage and distinct clue variants.
+No numeric difficulty is advertised.

@@ -236,7 +236,7 @@ class BeeAttemptIntegrationTest {
             GenerationSeeds.daily("bee", engine.policy("bee"), date), "real-daily", engine.policy("bee"))
         val record = (engine.generate(request) { false } as GenerationOutcome.Ready).puzzle
         val b = BeePuzzle.from(record)
-        assertEquals(4, record.revision)
+        assertEquals(5, record.revision)
         assertEquals(BeeOpening.COMMON_SCORING, b.scoringVersion)
         assertEquals(BeeCommonWords.version, record.data["commonVersion"])
         assertEquals(BeeCommonWords.sha256, record.data["commonSha256"])
@@ -263,64 +263,121 @@ class BeeAttemptIntegrationTest {
         assertEquals(BeePuzzle.WORD_COUNT_SCORING, reopened.puzzle.data["scoringVersion"])
     }
 
-    @Test fun commonScoreIgnoresOtherWordsAndOnlyRecordedComparableScoresEnterTrends() {
+    @Test fun commonBenchmarkScoresTheFirstTenAcceptedWordsAndCanBeBeaten() {
         val common = original.validWords.sorted().take(12).toSet()
         val b = BeeOpening.freezeCommon(original, pins + mapOf("commonVersion" to "test", "commonSha256" to "a".repeat(64)), common)
-        val uncommon = (b.validWords - common).first()
-        val best = BeeOpening.bestTen(b, common)
-        val partial = advance(attempt(b), listOf(uncommon) + best.take(9))
+        val best = BeeOpening.bestTen(b, b.validWords)
+        assertTrue(best.any { it !in common })
+        val partial = advance(attempt(b), best.take(9))
+        assertEquals(partial.state["acceptedOrder"], advance(partial, listOf("ZZZZ", best.first())).state["acceptedOrder"])
         val earlyEnd = AttemptRules.update(partial, BeeRules.end(b, BeeState.from(partial.state)).toMap(), BeeGame, start.plusSeconds(30))
-        val result = advance(attempt(b, PuzzleMode.EXTRA), listOf(uncommon) + best + (common - best).first())
-        val recorded = AttemptPresentation.inspect(result).opening!!
+        val tenth = advance(attempt(b, PuzzleMode.EXTRA), best)
+        val recorded = AttemptPresentation.inspect(tenth).opening!!
+        assertTrue(recorded.recorded)
         assertEquals(best, recorded.words)
-        assertEquals("100.00", recorded.percent.toPlainString())
-        assertEquals(12, recorded.foundCount)
-        assertTrue(recorded.allWordPoints > recorded.points)
+        assertEquals(BeeOpening.benchmark(b, common), recorded.benchmark)
+        assertTrue(recorded.percent > java.math.BigDecimal(100))
+        val result = advance(tenth, (b.validWords - best.toSet()).take(2))
+        val continued = AttemptPresentation.inspect(result).opening!!
+        assertEquals(recorded.words, continued.words)
+        assertEquals(recorded.percent, continued.percent)
+        assertEquals(12, continued.foundCount)
+        assertTrue(continued.allWordPoints > recorded.points)
         assertFalse(AttemptPresentation.inspect(earlyEnd).opening!!.recorded)
         assertEquals("Opening unfinished · 9/10", AttemptPresentation.inspect(earlyEnd).openingLabel)
         val oldScore = advance(attempt(board(12)), accepted(board(12), 10))
         val library = Library(listOf(earlyEnd, result, oldScore))
         assertTrue(HistoryStats.from(library, "bee", PuzzleMode.DAILY, zone).scores.isEmpty())
-        assertEquals("100%", HistoryStats.from(library, "bee", PuzzleMode.EXTRA, zone).scores.single().label)
+        assertEquals("${recorded.wholePercent}%", HistoryStats.from(library, "bee", PuzzleMode.EXTRA, zone).scores.single().label)
     }
 
-    @Test fun commonHintRequiresBothMilestonesAndKeepsTheScoresAndDraft() {
+    @Test fun repairKeepsTheBoardStateAndGoalAndPreservesPriorRecordedOrEndedHistory() {
+        val b = BeeOpening.freezeCommon(original,
+            pins + mapOf("commonVersion" to "test", "commonSha256" to "a".repeat(64)), original.goalWords)
+            .copy(scoringVersion = BeeOpening.LEGACY_COMMON_SCORING)
+        val ordinary = (b.validWords - b.commonWords).take(b.wordTarget)
+        val live = advance(attempt(b), ordinary).let { it.copy(state = it.state + ("entry" to "CAR")) }
+        val recorded = advance(attempt(b, PuzzleMode.EXTRA), ordinary + BeeOpening.bestTen(b, b.commonWords))
+            .copy(id = "recorded")
+        val ended = AttemptRules.update(live, BeeRules.end(b, BeeState.from(live.state)).toMap(), BeeGame, start.plusSeconds(60))
+            .copy(id = "ended", mode = PuzzleMode.EXTRA, puzzleDate = null)
+        val corrupt = live.copy(id = "corrupt", mode = PuzzleMode.EXTRA, puzzleDate = null, state = live.state - "acceptedOrder")
+        assertFalse(AttemptPresentation.inspect(live).opening!!.recorded)
+        val repaired = AttemptRules.repairBeeOpenings(Library(listOf(live, recorded, ended, corrupt)))
+        val updated = repaired.attempts.first()
+        assertEquals(listOf(recorded, ended, corrupt), repaired.attempts.drop(1))
+        assertEquals(live.puzzle.copy(revision = 5, data = live.puzzle.data + ("scoringVersion" to BeeOpening.COMMON_SCORING)), updated.puzzle)
+        assertEquals(live, updated.copy(puzzle = live.puzzle, result = live.result))
+        val score = AttemptPresentation.inspect(updated).opening!!
+        assertTrue(score.recorded)
+        assertTrue(score.goalReached)
+        assertEquals(ordinary.take(10), score.words)
+        val restored = LibraryCodec.decode(LibraryCodec.encode(repaired))
+        assertEquals(repaired, restored)
+        assertEquals(restored, AttemptRules.repairBeeOpenings(restored))
+        assertEquals(score.percent, AttemptPresentation.inspect(restored.attempts.first()).opening!!.percent)
+    }
+
+    @Test fun threeLetterHintRequiresBothMilestonesAndKeepsTheScoresDraftAndLegacyHint() {
         val b = BeeOpening.freezeCommon(original,
             pins + mapOf("commonVersion" to "test", "commonSha256" to "a".repeat(64)), original.goalWords)
         val common = b.commonWords.sortedBy(String::length).take(10)
         val ordinary = (b.validWords - b.commonWords).take(b.wordTarget)
         val openingOnly = advance(attempt(b), common)
-        val goalOnly = advance(attempt(b), ordinary)
+        val beforeTenth = advance(attempt(b), ordinary.take(9))
         assertTrue(AttemptPresentation.inspect(openingOnly).opening!!.recorded)
-        assertTrue(AttemptPresentation.inspect(goalOnly).opening!!.goalReached)
-        listOf(openingOnly, goalOnly).forEach {
+        assertFalse(AttemptPresentation.inspect(openingOnly).opening!!.goalReached)
+        assertFalse(AttemptPresentation.inspect(beforeTenth).opening!!.recorded)
+        listOf(openingOnly, beforeTenth).forEach {
             val state = BeeState.from(it.state)
             assertEquals(state, BeeRules.revealHint(b, state))
         }
-        val both = advance(openingOnly, ordinary.take(b.wordTarget - common.size))
-        val state = BeeState.from(both.state).copy(entry = "CAR")
-        val withDraft = AttemptRules.update(both, state.toMap(), BeeGame, start.plusSeconds(80))
+        val both = advance(beforeTenth, ordinary.drop(9))
+        // Model a save from the earlier full-word hint version.
+        val oldHint = b.commonWords.first()
+        val withDraft = both.copy(state = both.state + mapOf("entry" to "CAR", "hintWord" to oldHint))
+        val state = BeeState.from(withDraft.state)
         val hinted = BeeRules.revealHint(b, state)
-        val hint = requireNotNull(hinted.hintWord)
-        assertTrue(hint in b.commonWords - state.found)
-        assertEquals((b.commonWords - state.found).maxOf(String::length), hint.length)
-        assertEquals(state.copy(hintWord = hint), hinted)
+        val hint = requireNotNull(hinted.hintRun)
+        assertEquals(3, hint.length)
+        assertEquals(state.copy(hintRun = hint), hinted)
+        assertEquals(oldHint, hinted.hintWord)
         val saved = AttemptRules.update(withDraft, hinted.toMap(), BeeGame, start.plusSeconds(81))
         assertEquals(withDraft.result, saved.result)
         assertEquals(withDraft.completedAt, saved.completedAt)
         val restored = LibraryCodec.decode(LibraryCodec.encode(Library(listOf(saved)))).attempts.single()
         assertEquals(hinted, BeeState.from(restored.state))
         assertEquals(hinted, BeeRules.revealHint(b, hinted))
-        assertEquals(hint, BeeRules.submit(b, hinted, hint).hintWord)
+        val matching = (b.validWords - state.found).first { hint in it }
+        val next = BeeRules.submit(b, hinted, matching)
+        assertEquals(hint, next.hintRun)
+        assertEquals(BeeRules.remainingWithRun(b, hinted, hint) - 1, BeeRules.remainingWithRun(b, next, hint))
         assertNull(BeeRules.availableHint(b, BeeRules.end(b, state)))
-        assertNull(BeeRules.availableHint(b, state.copy(found = state.found + b.commonWords)))
+        assertNull(BeeRules.availableHint(b, state.copy(found = b.validWords, acceptedOrder = b.validWords.toList())))
         assertThrows(IllegalArgumentException::class.java) { AttemptRules.update(saved, state.toMap(), BeeGame, start.plusSeconds(82)) }
+        assertThrows(IllegalArgumentException::class.java) {
+            AttemptRules.update(saved, hinted.copy(hintRun = "NOT A RUN").toMap(), BeeGame, start.plusSeconds(82))
+        }
+    }
+
+    @Test fun hintCountsEachUnfoundWordOnceAndBreaksTiesAlphabetically() {
+        val fixture = original.copy(validWords = original.validWords + "ANANANA")
+        val b = BeeOpening.freezeCommon(fixture,
+            pins + mapOf("commonVersion" to "test", "commonSha256" to "a".repeat(64)), fixture.goalWords)
+        val found = b.validWords - setOf("ANANANA", "CARE", "CART")
+        val state = BeeState(found = found, acceptedOrder = found.sorted(), statePolicy = BeeOpening.STATE)
+        // ANA appears three times in ANANANA but only CAR is shared by two words.
+        assertEquals("CAR", BeeRules.availableHint(b, state))
+        assertEquals(2, BeeRules.remainingWithRun(b, state, "CAR"))
+        val afterCare = BeeRules.submit(b, state, "CARE")
+        assertEquals("ANA", BeeRules.availableHint(b, afterCare))
     }
 
     @Test fun endSurvivesCodecAndRejectsFurtherEditingAtEveryBeePolicy() {
         val common = original.validWords.sorted().take(12).toSet()
-        val v4 = BeeOpening.freezeCommon(original, pins + mapOf("commonVersion" to "test", "commonSha256" to "a".repeat(64)), common)
-        listOf(original.copy(scoringVersion = BeePuzzle.LEGACY_SCORING), original, board(12), v4).forEach { puzzle ->
+        val v5 = BeeOpening.freezeCommon(original, pins + mapOf("commonVersion" to "test", "commonSha256" to "a".repeat(64)), common)
+        val v4 = v5.copy(scoringVersion = BeeOpening.LEGACY_COMMON_SCORING)
+        listOf(original.copy(scoringVersion = BeePuzzle.LEGACY_SCORING), original, board(12), v4, v5).forEach { puzzle ->
             val oneWord = advance(attempt(puzzle), listOf(puzzle.validWords.first()))
             val previous = BeeState.from(oneWord.state)
             val closed = BeeRules.end(puzzle, previous.copy(entry = "DRAFT"))

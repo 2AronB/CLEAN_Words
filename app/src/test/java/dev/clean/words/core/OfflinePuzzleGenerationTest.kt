@@ -57,7 +57,7 @@ class OfflinePuzzleGenerationTest {
     }
 
     @Test fun connectionsRuntimePinsMatchTypedInputsAndLegacyDailyStillWins() {
-        assertEquals("4910c764db422f9b7aa81ede9e87ad3199f1826eb628b40f795a5891427a8c63", BundledConnectionsBank.bank.contentSha256)
+        assertEquals("e2ced1ee32fed5d856313afdf5d1ae614123a5ed87120df7bb8b4c50541eefb9", BundledConnectionsBank.bank.contentSha256)
         assertEquals(BundledConnectionsBank.contentSha256, BundledConnectionsBank.bank.contentSha256)
         assertEquals(BundledConnectionsBank.sourceSha256, BundledConnectionsBank.bank.sourceSha256)
         val engine = OfflinePuzzleGeneration { error("Compiled Connections must not require an asset download/read") }

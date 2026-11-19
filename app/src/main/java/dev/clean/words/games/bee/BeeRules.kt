@@ -17,18 +17,15 @@ data class BeePuzzle(
     val snapshotErrors: List<String> = emptyList(),
 ) {
     val legacy: Boolean get() = scoringVersion == LEGACY_SCORING
-    val opening: Boolean get() = scoringVersion == BeeOpening.SCORING || commonOpening
-    val commonOpening: Boolean get() = scoringVersion == BeeOpening.COMMON_SCORING
+    val opening: Boolean get() = BeeOpening.revision(scoringVersion) != null
+    val commonOpening: Boolean get() =
+        scoringVersion == BeeOpening.COMMON_SCORING || scoringVersion == BeeOpening.LEGACY_COMMON_SCORING
     val commonWords: Set<String> by lazy { openingData["commonWords"].orEmpty().split(',').filter(String::isNotEmpty).toSet() }
     val maximumGoalScore: Int get() = goalWords.sumOf { BeeRules.points(this, it) }
     val target: Int get() = ceil(maximumGoalScore * 0.7).toInt()
     val wordTarget: Int get() = ceil(goalWords.size * 0.7).toInt()
-    fun snapshot(id: String): PuzzleRecord = PuzzleRecord(id, revision = when {
-        commonOpening -> 4
-        opening -> 3
-        legacy -> 1
-        else -> 2
-    }, title = "Seven letters · $center in the center", data = openingData + mapOf(
+    fun snapshot(id: String): PuzzleRecord = PuzzleRecord(id, revision = BeeOpening.revision(scoringVersion)
+        ?: if (legacy) 1 else 2, title = "Seven letters · $center in the center", data = openingData + mapOf(
         "letters" to letters, "center" to center.toString(),
         "goalWords" to goalWords.sorted().joinToString(","),
         "validWords" to validWords.sorted().joinToString(","),
@@ -41,11 +38,7 @@ data class BeePuzzle(
         const val WORD_COUNT_SCORING = "bee-wordcount-v2"
         fun from(record: PuzzleRecord): BeePuzzle {
             val policy = record.data["scoringVersion"] ?: LEGACY_SCORING
-            val openingRevision = when (policy) {
-                BeeOpening.SCORING -> 3
-                BeeOpening.COMMON_SCORING -> 4
-                else -> null
-            }
+            val openingRevision = BeeOpening.revision(policy)
             return BeePuzzle(
             letters = record.data["letters"].orEmpty(),
             center = record.data["center"].orEmpty().singleOrNull() ?: '?',
@@ -126,7 +119,7 @@ class BeeInputBuffer(initial: BeeState, private val ordered: Boolean = initial.s
 data class BeeState(val found: Set<String> = emptySet(), val entry: String = "", val message: String = "",
     val acceptedOrder: List<String>? = null, val statePolicy: String? = null, val decodeError: String? = null,
     val originalMap: Map<String, String>? = null, val editRevision: Long = 0, val ended: Boolean = false,
-    val hintWord: String? = null) {
+    val hintWord: String? = null, val hintRun: String? = null) {
     fun toMap(): Map<String, String> {
         originalMap?.let { return it }
         val encoded = if (statePolicy != null || acceptedOrder != null) mapOf(
@@ -134,7 +127,8 @@ data class BeeState(val found: Set<String> = emptySet(), val entry: String = "",
             "entry" to entry, "message" to message, "editRevision" to editRevision.toString())
         else mapOf("found" to found.sorted().joinToString(","), "entry" to entry, "message" to message)
         val withEnd = if (ended) encoded + ("ended" to "true") else encoded
-        return hintWord?.let { withEnd + ("hintWord" to it) } ?: withEnd
+        val withLegacyHint = hintWord?.let { withEnd + ("hintWord" to it) } ?: withEnd
+        return hintRun?.let { withLegacyHint + ("hintRun" to it) } ?: withLegacyHint
     }
     companion object {
         fun from(state: Map<String, String>): BeeState {
@@ -152,7 +146,7 @@ data class BeeState(val found: Set<String> = emptySet(), val entry: String = "",
             }
             return BeeState(if (ordered) order?.toSet() ?: oldFound else oldFound, state["entry"].orEmpty(), state["message"].orEmpty(),
                 order, state["statePolicy"], error, if (error != null) state.toMap() else null, revision ?: 0,
-                state["ended"] == "true", state["hintWord"])
+                state["ended"] == "true", state["hintWord"], state["hintRun"])
         }
     }
 }
@@ -175,11 +169,12 @@ object BeeRules {
         (if (word.length == 4) 1 else word.length) + if (pangram(puzzle, word)) 7 else 0
 
     fun wordError(puzzle: BeePuzzle, word: String): String? = when {
-        word.length < 4 -> "Use at least four letters."
-        word.any { it !in 'A'..'Z' } -> "Use the displayed English letters only."
-        puzzle.center !in word -> "Every word needs the center letter ${puzzle.center}."
-        word.any { it !in puzzle.letters } -> "Use only the seven displayed letters. Letters may repeat."
-        word !in puzzle.validWords -> "That word is not in this puzzle's bundled dictionary. No points lost."
+        word.isEmpty() -> "Enter a word"
+        word.length < 4 -> "$word needs at least 4 letters"
+        word.any { it !in 'A'..'Z' } -> "$word can only use letters A–Z"
+        puzzle.center !in word -> "$word needs the central \"${puzzle.center}\""
+        word.any { it !in puzzle.letters } -> "$word uses letters outside the hive"
+        word !in puzzle.validWords -> "$word is not in my dictionary"
         else -> null
     }
 
@@ -195,16 +190,25 @@ object BeeRules {
 
     internal fun commonMilestonesMet(puzzle: BeePuzzle, state: BeeState): Boolean =
         puzzle.commonOpening && state.found.size >= puzzle.wordTarget &&
-            state.found.count { it in puzzle.commonWords } >= BeeOpening.LENGTH
+            BeeOpening.openingWords(puzzle, state).size == BeeOpening.LENGTH
 
     fun availableHint(puzzle: BeePuzzle, state: BeeState): String? {
-        if (state.ended || state.hintWord != null || !commonMilestonesMet(puzzle, state)) return null
-        return (puzzle.commonWords - state.found).minWithOrNull(compareByDescending<String> { it.length }.thenBy { it })
+        if (state.ended || state.hintRun != null || !commonMilestonesMet(puzzle, state)) return null
+        val frequencies = mutableMapOf<String, Int>()
+        for (word in puzzle.validWords) {
+            if (word in state.found) continue
+            // A run appearing twice in one word still helps find just one word.
+            for (run in word.windowed(3).toSet()) frequencies[run] = (frequencies[run] ?: 0) + 1
+        }
+        return frequencies.keys.minWithOrNull(compareByDescending<String> { frequencies.getValue(it) }.thenBy { it })
     }
 
+    fun remainingWithRun(puzzle: BeePuzzle, state: BeeState, run: String): Int =
+        puzzle.validWords.count { it !in state.found && run in it }
+
     fun revealHint(puzzle: BeePuzzle, state: BeeState): BeeState {
-        val word = availableHint(puzzle, state) ?: return state
-        return if (stateErrors(puzzle, state).isEmpty()) state.copy(hintWord = word) else state
+        val run = availableHint(puzzle, state) ?: return state
+        return if (stateErrors(puzzle, state).isEmpty()) state.copy(hintRun = run) else state
     }
 
     fun submit(puzzle: BeePuzzle, state: BeeState, submitted: String = state.entry): BeeState {
@@ -220,20 +224,19 @@ object BeeRules {
         }
         val word = submitted.trim().uppercase(Locale.ROOT)
         val error = wordError(puzzle, word)
-        if (error != null) return state.copy(message = error)
-        if (word in state.found) return state.copy(message = "You already found $word. No extra points.")
+        if (error != null) return state.copy(entry = "", message = error)
+        if (word in state.found) return state.copy(entry = "", message = "You already found $word")
         val next = state.copy(found = state.found + word, entry = "",
             acceptedOrder = if (puzzle.opening) state.acceptedOrder.orEmpty() + word else state.acceptedOrder,
             statePolicy = if (puzzle.opening) BeeOpening.STATE else state.statePolicy)
         if (puzzle.opening) {
-            val progress = BeeOpening.progress(puzzle, next)
             if (puzzle.commonOpening) {
-                val classification = if (word in puzzle.commonWords) "Common word." else "Counts toward the word goal."
                 return next.copy(message = (if (pangram(puzzle, word)) "Pangram! " else "") +
-                    "$word: +${points(puzzle, word)} points. $classification")
+                    "$word: +${points(puzzle, word)} points.")
             }
+            val progress = BeeOpening.progress(puzzle, next)
             return next.copy(message = (if (pangram(puzzle, word)) "Pangram! " else "") + "$word: +${points(puzzle, word)} points. " +
-                (if (progress.recorded) "Opening recorded: ${progress.percent.toPlainString()}%. Continued words add completion and all-word points." else "Opening ${progress.words.size}/10 · provisional ${progress.percent.toPlainString()}%. ") +
+                (if (progress.recorded) "Opening recorded: ${progress.wholePercent}%. Continued words add completion and all-word points." else "Opening ${progress.words.size}/10 · provisional ${progress.wholePercent}%. ") +
                 if (progress.goalReached && !progress.recorded) " Completion goal reached; opening still unfinished." else "")
         }
         if (!puzzle.legacy) return next.copy(message =
@@ -268,10 +271,10 @@ object BeeRules {
             val label = when {
                 p.recorded -> if (puzzle.commonOpening) "Common-word score" else "Recorded opening"
                 state.ended -> "Opening unfinished (${p.words.size}/10)"
-                puzzle.commonOpening -> "Common words ${p.words.size}/10"
+                puzzle.commonOpening -> "Common opening ${p.words.size}/10"
                 else -> "Provisional opening ${p.words.size}/10"
             }
-            val score = if (state.ended && !p.recorded) "" else ": ${p.percent.toPlainString()}%"
+            val score = if (state.ended && !p.recorded) "" else ": ${p.wholePercent}%"
             return GameResult(status = status(p.goalReached),
                 summary = "$label$score · Completion ${p.foundCount}/${p.completionGoal} words · ${p.allWordPoints} all-word points")
         }

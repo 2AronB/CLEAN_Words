@@ -49,6 +49,25 @@ class WordStepsRulesTest {
         assertEquals(two, WordStepsRules.undo(puzzle, three))
     }
 
+    @Test fun keyboardAttemptsOneLetterAndPreservesTheRouteOnRejection() {
+        val state = emptyMap<String, String>()
+        assertEquals(state, WordStepsRules.replaceLetter(puzzle, state, 4, 'Z'))
+        assertEquals(state, WordStepsRules.replaceLetter(puzzle, state, 0, 'S'))
+        val next = WordStepsRules.replaceLetter(puzzle, state, 2, 'O')
+        assertEquals(listOf("SHIRT", "SHORT"), WordStepsRules.route(puzzle, next))
+    }
+
+    @Test fun aValidStepCanBeADeadEndWhenEarlierWordsAreExcluded() {
+        val initial = emptyMap<String, String>()
+        val stuck = WordStepsRules.replaceLetter(puzzle, initial, 1, 'K')
+        assertEquals(listOf("SHIRT", "SKIRT"), WordStepsRules.route(puzzle, stuck))
+        assertTrue(WordStepsRules.shortestRoute(puzzle, "SKIRT")!!.contains("SHIRT"))
+        assertTrue(WordStepsRules.isDeadEnd(puzzle, stuck))
+        assertEquals("Try SHIRT next.", WordStepsRules.hint(puzzle, stuck)["message"])
+        assertFalse(WordStepsRules.isDeadEnd(puzzle, WordStepsRules.undo(puzzle, stuck)))
+        assertFalse(WordStepsRules.isDeadEnd(puzzle, WordStepsRules.replaceLetter(puzzle, initial, 2, 'O')))
+    }
+
     @Test fun longerSolvesRecordActualRouteAndHintsSurviveSaveAndUndo() {
         val longerRoute = listOf("SHIRT", "SHIRE", "SHARE", "SHORE", "STORE", "STONE")
         val detour = WordStepsRules.submit(puzzle, emptyMap(), "SHIRE")

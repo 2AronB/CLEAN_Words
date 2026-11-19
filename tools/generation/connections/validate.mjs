@@ -18,7 +18,7 @@ export function checkBank(bank) {
   require(typeof bank.version === 'string' && bank.version.length > 0, 'Missing bank version');
   require(bank.provenance?.source && bank.provenance?.rights, 'Missing provenance/rights');
   require(bank.reviewStatus === 'ai-draft-needs-human-review', 'Unexpected pilot review status');
-  require(Array.isArray(bank.categories) && bank.categories.length === 20, 'Pilot must have 20 categories');
+  require(Array.isArray(bank.categories) && bank.categories.length === 24, 'Pilot must have 24 categories');
   require(Array.isArray(bank.decoyRelations) && Array.isArray(bank.boards), 'Missing relation/board arrays');
   if(errors.length) return {errors, boards:[]};
   const all = [...bank.categories,...bank.decoyRelations];

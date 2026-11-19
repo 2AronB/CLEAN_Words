@@ -6,6 +6,19 @@ import org.junit.Test
 class WordishFeedbackTest {
     private val puzzle = WordishGame.puzzles.first() // APPLE
 
+    @Test fun draftWarnsOnlyWhereSubmittedFeedbackRulesOutTheLetter() {
+        val state = mapOf("guesses" to "ALLEY", "draft" to "LLEYZ")
+        assertEquals(listOf(DraftWarning.WRONG_POSITION, DraftWarning.WRONG_POSITION, null, DraftWarning.NOT_IN_WORD, null),
+            WordishRules.draftWarnings(puzzle, state))
+        assertEquals(List<DraftWarning?>(5) { null }, WordishRules.draftWarnings(puzzle, state - "guesses"))
+    }
+
+    @Test fun grayDuplicateWarnsAboutItsPositionWithoutTreatingTheLetterAsAbsent() {
+        val state = mapOf("guesses" to "ALLEY", "draft" to "Y_LZE", "locks" to "0")
+        assertEquals("A_LZE", WordishRules.draftCells(puzzle, state))
+        assertEquals(listOf(null, null, DraftWarning.WRONG_POSITION, null, null), WordishRules.draftWarnings(puzzle, state))
+    }
+
     @Test fun keyboardEvidenceUsesStrongestFeedbackAcrossRepeatedLettersAndGuesses() {
         val state = mapOf("guesses" to "ALLEY,AMPLE,CRANE")
         val colors = WordishRules.keyboardFeedback(puzzle, state)

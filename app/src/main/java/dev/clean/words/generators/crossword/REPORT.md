@@ -1,3 +1,16 @@
+# Open 7×7 layout qualification — 2026-11-08
+
+The new blank masks have 30–33 playable cells, 10–13 entries and two or three
+six- or seven-letter entries. All 30 bundled masks filled in the independent
+JavaScript check. The answer and clue inventory remains 424 and 848.
+
+Five focused Kotlin tests passed offline. Each of 100 seeded 5×5 fills, 100
+seeded 7×7 fills and 100 rolling-history 7×7 starts succeeded. All 14 new
+masks appeared in both 7×7 batches. The fresh and rolling batches produced
+92 and 100 distinct fills, with worst search counts of 3,566 and 1,582 states
+respectively. The rolling run excluded recent exact fills and immediately
+preceding exact clues. Device rendering and human clue review remain open.
+
 # Context-clue revision — 2026-11-05
 
 `crossword-original-moderate-v2` replaces both clue variants for each of the

@@ -58,7 +58,7 @@ class AppSession(directory: File, readAsset: (String) -> String) : ViewModel() {
         val result = runCatching { store.load() }.getOrElse {
             LibraryLoad(null, "Cannot read saved play: ${it.message}. Files were not reset.", true)
         }
-        result.library?.let { library = it }
+        result.library?.let { library = AttemptRules.repairBeeOpenings(it) }
         notice = result.notice
         blocked = result.blocked
         error = if (result.blocked) result.notice else null

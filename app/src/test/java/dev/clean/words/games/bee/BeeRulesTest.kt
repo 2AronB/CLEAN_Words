@@ -24,19 +24,28 @@ class BeeRulesTest {
         val found = BeeRules.submit(puzzle, BeeState(), "later")
         assertTrue("LATER" in found.found)
         assertEquals(5, BeeRules.goalScore(puzzle, found))
-        val duplicate = BeeRules.submit(puzzle, found, " LATER ")
+        val duplicate = BeeRules.submit(puzzle, found.copy(entry = "LATER"), " LATER ")
         assertEquals(found.found, duplicate.found)
+        assertEquals("", duplicate.entry)
+        assertEquals("You already found LATER", duplicate.message)
         assertEquals(5, BeeRules.goalScore(puzzle, duplicate))
     }
 
     @Test fun missingCenterWrongLettersShortAndNonLettersRejectedWithoutPoints() {
         val fixture = BeePuzzle("ACEHINT", 'A', setOf("CHAIN"), setOf("CHAIN", "HINT", "TRAIN"), "fixture")
         assertTrue("CHAIN" in BeeRules.submit(fixture, BeeState(), "CHAIN").found)
-        listOf("HINT", "TRAIN", "CAT", "CHAIN!").forEach { word ->
+        val messages = mapOf(
+            "HINT" to "HINT needs the central \"A\"",
+            "TRAIN" to "TRAIN uses letters outside the hive",
+            "CAT" to "CAT needs at least 4 letters",
+            "CHAIN!" to "CHAIN! can only use letters A–Z",
+            "CHANT" to "CHANT is not in my dictionary",
+        )
+        messages.forEach { (word, message) ->
             val rejected = BeeRules.submit(fixture, BeeState(entry = word))
             assertTrue(word, rejected.found.isEmpty())
-            assertEquals(word, rejected.entry)
-            assertTrue(rejected.message.isNotBlank())
+            assertEquals("", rejected.entry)
+            assertEquals(message, rejected.message)
         }
     }
 

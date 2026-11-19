@@ -17,6 +17,13 @@ class CrosswordQualificationTest {
                 when(result) {
                     is CrosswordGenerationResult.Success -> {
                         CrosswordGeneratorTest().assertIndependent(result.puzzle)
+                        if (width == 7) {
+                            val data = result.puzzle.data
+                            assertTrue(data.getValue("grid").count { it != '#' } >= 30)
+                            val words = data.getValue("clues").lineSequence().map { it.substringBefore('|') }.toList()
+                            assertTrue(words.size >= 10)
+                            assertTrue(words.count { it.length >= 6 } >= 2)
+                        }
                         assertFalse(result.signature in recent)
                         if(rolling && history.isNotEmpty())assertTrue(history.first().split('|')[4].split(',').toSet().intersect(result.signature.split('|')[4].split(',').toSet()).isEmpty())
                         outputs.add(result.signature);fills.add(result.puzzle.data.getValue("grid"));layouts.add(result.puzzle.data.getValue("templateId"));worst=maxOf(worst,result.diagnostics.steps)

@@ -1,9 +1,11 @@
 package dev.clean.words
 
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.core.view.WindowCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -18,6 +20,8 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.Instant
 import java.util.UUID
 
@@ -105,6 +109,72 @@ class OfflineIntegrationTest {
         assertTrue(context.assets.open("dictionaries/ENABLE-NOTICE.txt").bufferedReader().use { it.readText() }.contains("Public Domain"))
     }
 
+    @Test fun settingsApplyPersistAndKeepSavedPlayWhenResetIsCancelled() {
+        val directory = File(context.filesDir, "play-library")
+        val saved = directory.listFiles().orEmpty().filter { it.isFile }.associateWith { it.readBytes() }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            click("Settings", exact = true)
+            click("Light", exact = true)
+            scenario.onActivity {
+                assertTrue(WindowCompat.getInsetsController(it.window, it.window.decorView).isAppearanceLightStatusBars)
+            }
+            click("Dark", exact = true)
+            scenario.onActivity {
+                assertFalse(WindowCompat.getInsetsController(it.window, it.window.decorView).isAppearanceLightStatusBars)
+            }
+            click("Home layout", exact = true)
+            click("Restore default layout", exact = true)
+            click("Move Connektions up", exact = true)
+            click("Show Speling Bee on Home", exact = true)
+            click("‹ Back", exact = true)
+            click("Credits & licenses", exact = true)
+            click("Read bundled source notice", exact = true)
+            eventually("bundled dictionary notice") { has("Public Domain") }
+            click("Hide source notice", exact = true)
+            click("WordNet license", exact = true)
+            eventually("bundled WordNet license") {
+                if (has("Princeton University", exact = false) && has("All rights reserved")) true
+                else { scroll(); false }
+            }
+            click("‹ Back", exact = true)
+            click("CLEAN philosophy", exact = true)
+            eventually("offline philosophy page") { has("A quiet place to play", exact = true) && has("Your play stays private", exact = true) }
+            click("‹ Back", exact = true)
+            click("Reset app", exact = true)
+            eventually("reset confirmation") { has("Erase local data", exact = true) }
+            click("Cancel", exact = true)
+            click("‹ Back", exact = true)
+            scenario.recreate()
+            eventually("recreated customized home") {
+                val first = find("Connektions")
+                val second = find("tWordle")
+                first != null && second != null &&
+                    android.graphics.Rect().also(first::getBoundsInScreen).top <
+                    android.graphics.Rect().also(second::getBoundsInScreen).top
+            }
+            assertFalse(has("Speling Bee"))
+            scenario.onActivity {
+                assertFalse(WindowCompat.getInsetsController(it.window, it.window.decorView).isAppearanceLightStatusBars)
+            }
+            click("Calendar & history")
+            eventually("hidden game still has calendar access") { has("Speling Bee", exact = true) }
+            click("‹ Back", exact = true)
+            click("Settings", exact = true)
+            click("System", exact = true)
+            scenario.onActivity {
+                val systemDark = it.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+                assertEquals(!systemDark, WindowCompat.getInsetsController(it.window, it.window.decorView).isAppearanceLightStatusBars)
+            }
+            click("Home layout", exact = true)
+            click("Restore default layout", exact = true)
+            click("‹ Back", exact = true)
+            click("‹ Back", exact = true)
+            eventually("default home restored") { has("Speling Bee") }
+        }
+        assertEquals(saved.keys, directory.listFiles().orEmpty().filter { it.isFile }.toSet())
+        saved.forEach { (file, bytes) -> assertArrayEquals(file.name, bytes, file.readBytes()) }
+    }
+
     @Test fun allSixBoardsNavigateRenderAndSurviveActivityRecreation() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             // The cold API-37 emulator can show a System UI ANR unrelated to this app.
@@ -112,16 +182,10 @@ class OfflineIntegrationTest {
             eventually("home") { has("A little word time.") }
             GameRegistry.games.forEach { game ->
                 click(game.title)
-                eventually("${game.title} hub") { has("Stay a little longer") }
-                val dailyLabel = when {
-                    has("Play today's puzzle") -> "Play today's puzzle"
-                    has("Continue today's puzzle") -> "Continue today's puzzle"
-                    else -> "View today's result"
-                }
-                click(dailyLabel)
+                openDailyFromHub(game.id)
                 val boardMarker = when (game.id) {
-                    "wordish" -> "correct place"; "connections" -> "Mistakes remaining";
-                    "bee" -> "Center letter:"; "strands" -> "theme words"; "wordsteps" -> "Target word"; else -> "Tap a square or clue"
+                    "wordish" -> "tWordle board"; "connections" -> "Mistakes Left:";
+                    "bee" -> "required center letter"; "strands" -> "theme words"; "wordsteps" -> "Target word"; else -> "Previous unfinished clue"
                 }
                 eventually("${game.title} actual board") { has(boardMarker) }
                 eventually("game help") { has("Help") }
@@ -129,7 +193,9 @@ class OfflineIntegrationTest {
                 eventually("help dialog") { has("Got it") }
                 click("Got it")
                 scenario.recreate()
-                eventually("restored ${game.title}") { has(game.title) && has("Daily ·") }
+                eventually("restored ${game.title}") {
+                    has("${game.title} - Daily", exact = true) && !has("CLEAN WORDS", exact = true)
+                }
                 instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                 eventually("hub") { has("Another puzzle") }
                 instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
@@ -137,9 +203,9 @@ class OfflineIntegrationTest {
             }
             // Touch input is real Compose accessibility interaction, then check app-private disk state.
             click("tWordle")
-            eventually("tWordle hub") { has("Stay a little longer") }
+            eventually("tWordle hub") { has("Another puzzle") }
             click("Another puzzle")
-            eventually("tWordle board") { has("correct place") }
+            eventually("tWordle board") { has("tWordle board") }
             click("A", exact = true)
             eventually("saved typed letter") {
                 AtomicLibraryStore(File(context.filesDir, "play-library")).load().library?.attempts
@@ -155,19 +221,17 @@ class OfflineIntegrationTest {
             eventually("home") { has("A little word time.") }
             GameRegistry.games.forEach { game ->
                 click(game.title)
-                eventually("hub") { has("Stay a little longer") }
-                val dailyLabel = when {
-                    has("Play today's puzzle") -> "Play today's puzzle"
-                    has("Continue today's puzzle") -> "Continue today's puzzle"
-                    else -> "View today's result"
+                openDailyFromHub(game.id)
+                eventually("daily board") {
+                    if (game.id == "bee") has("Speling Bee - Daily", exact = true) && has("required center letter")
+                    else has(when(game.id) {"wordish" -> "tWordle board"; "crossword" -> "Previous unfinished clue"; "strands" -> "theme words"; "wordsteps" -> "Target word"; else -> "Mistakes Left:"})
                 }
-                click(dailyLabel)
-                eventually("daily board") { has(when(game.id) {"wordish" -> "correct place"; "bee" -> "Center letter:"; "crossword" -> "Tap a square or clue"; "strands" -> "theme words"; "wordsteps" -> "Target word"; else -> "Mistakes remaining"}) }
                 instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                 eventually("daily hub") { has("Another puzzle") }
                 click("Another puzzle")
+                val extraBoardMarker = "${game.title} - Extra"
                 eventually("${game.id} generated board") {
-                    if (has("Generated locally · provisional content quality")) true
+                    if (has(extraBoardMarker, exact = true)) true
                     else { scroll(backward = true); false }
                 }
                 val disk = AtomicLibraryStore(File(context.filesDir, "play-library"))
@@ -239,23 +303,28 @@ class OfflineIntegrationTest {
                     val route = requireNotNull(WordStepsRules.shortestRoute(attempt.puzzle))
                     assertEquals(attempt.puzzle.data.getValue("par").toInt(), route.size - 1)
                     click("Show next step", exact = true)
-                    setWordField(route[1])
-                    click("Add step", exact = true)
-                    eventually("Word Steps move and hint saved") {
-                        val saved = disk.load().library!!.attempts.first { it.id == attempt.id }
-                        WordStepsRules.route(attempt.puzzle, saved.state) == route.take(2) && saved.result.assisted
+                    route.zipWithNext().forEachIndexed { index, (from, to) ->
+                        val column = from.indices.single { from[it] != to[it] }
+                        click("Letter ${column + 1}, ${from[column]}", exact = true)
+                        click("Type ${to[column]}", exact = true)
+                        eventually("Word Steps move and hint saved") {
+                            val saved = disk.load().library!!.attempts.first { it.id == attempt.id }
+                            WordStepsRules.route(attempt.puzzle, saved.state) == route.take(index + 2) && saved.result.assisted
+                        }
                     }
+                    eventually("completed Word Steps compares routes") { has("Your route · ${route.lastIndex} steps") && has("Shortest route · ${route.lastIndex} steps") }
                 } else {
                     val groups = ConnectionsRules.groups(attempt.puzzle)
                     val triple = attempt.puzzle.data.getValue("decoy.0.members").split('|')
                     val wrong = triple + groups.flatMap { it.words }.first { it !in triple }
-                    repeat(2) {
+                    repeat(2) { round ->
                         wrong.forEachIndexed { index, word ->
                             click(word, exact = true)
                             eventually("selected wrong-set tile ${index + 1}") {
                                 ConnectionsRules.selection(disk.load().library!!.attempts.first { it.id == attempt.id }.state).size == index + 1
                             }
                         }
+                        if (round == 1) eventually("repeated selection warned before submit") { has("Already tried") }
                         click("Enter", exact = true)
                         eventually("same wrong set counts once") {
                             val state = disk.load().library!!.attempts.first { it.id == attempt.id }.state
@@ -276,7 +345,7 @@ class OfflineIntegrationTest {
                 val beforeRecreate = disk.load().library!!.attempts.first { it.id == attempt.id }
                 scenario.recreate()
                 eventually("restored generated content") {
-                    if (has("Generated locally · provisional content quality")) true
+                    if (has(extraBoardMarker, exact = true)) true
                     else { scroll(backward = true); false }
                 }
                 instrumentation.uiAutomation.takeScreenshot()?.let { screenshot ->
@@ -287,6 +356,9 @@ class OfflineIntegrationTest {
                 }
                 assertEquals(attempt.puzzle, disk.load().library!!.attempts.first { it.id == attempt.id }.puzzle)
                 assertEquals(beforeRecreate.state, disk.load().library!!.attempts.first { it.id == attempt.id }.state)
+                if (game.id == "wordsteps") eventually("restored route comparison") {
+                    if (has("Your route ·") && has("Shortest route ·")) true else { scroll(); false }
+                }
                 instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
                 eventually("hub after generated play") { has("Another puzzle") }
                 instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
@@ -297,57 +369,106 @@ class OfflineIntegrationTest {
             click("tWordle", exact = true)
             val today = AttemptRules.puzzleDate(Instant.now(), java.time.ZoneId.systemDefault())
             click("Daily · $today", exact = true)
-            eventually("frozen daily reopened from calendar") { has("correct place") && has("Daily · $today") }
+            eventually("frozen daily reopened from calendar") { has("tWordle board") && has("tWordle - Daily", exact = true) }
             scenario.recreate()
-            eventually("calendar-opened daily restored") { has("correct place") && has("Daily · $today") }
+            eventually("calendar-opened daily restored") { has("tWordle board") && has("tWordle - Daily", exact = true) }
         }
+    }
+
+    private fun openDailyFromHub(gameId: String) {
+        val simpleHub = gameId in setOf("wordish", "connections", "bee", "strands")
+        eventually("$gameId hub") { has(if (simpleHub) "Another puzzle" else "Stay a little longer") }
+        click(when {
+            simpleHub -> "Daily"
+            has("Play today's puzzle") -> "Play today's puzzle"
+            has("Continue today's puzzle") -> "Continue today's puzzle"
+            else -> "View today's result"
+        })
     }
 
     @Test fun beeOpeningRecordsTenThroughUiAndKeepsScoreDuringExplorationAndHistory() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             eventually("home") { has("A little word time.") }
             click("Speling Bee")
-            eventually("Bee hub") { has("Stay a little longer") }
+            eventually("compact Bee hub") { has("Another puzzle") && has("Extra history", exact = true) }
+            assertFalse(has("CLEAN WORDS", exact = true))
             click("Another puzzle")
-            eventually("active common opening") { has("Common opening 0/10") }
+            eventually("active common opening") {
+                has("Speling Bee - Extra", exact = true) && has("Opening score", exact = true) &&
+                    has("0%", exact = true) && has("0/10 accepted")
+            }
+            assertFalse(has("CLEAN WORDS", exact = true))
+            assertFalse(has("Additional puzzle", exact = true))
+            assertFalse(has("Center letter:"))
+            assertFalse(has("Use 4+ letters, including the center."))
             val disk = AtomicLibraryStore(File(context.filesDir, "play-library"))
             val attempt = disk.load().library!!.attempts.last { it.gameId == "bee" && it.mode == PuzzleMode.EXTRA }
             val board = BeePuzzle.from(attempt.puzzle)
             assertTrue(board.commonOpening)
+            val goalExplanation = "This Bee has ${board.goalWords.size} familiar words. " +
+                "The goal is 70% of that list, rounded up: ${board.wordTarget} words."
+            click("Word goal · 0/${board.wordTarget}", exact = true)
+            eventually("word goal explanation") {
+                has("Word goal", exact = true) && has(goalExplanation, exact = true) &&
+                    has("Every accepted word counts toward the goal.", exact = true)
+            }
+            click("OK", exact = true)
+            eventually("word goal explanation dismissed") { !has(goalExplanation, exact = true) }
             fun saved() = disk.load().library!!.attempts.first { it.id == attempt.id }
-            fun submit(word: String, expectedCount: Int) {
+            fun submit(word: String, expectedCount: Int, rejection: String? = null) {
                 setWordField(word)
                 eventually("draft persisted") { BeeState.from(saved().state).entry == word }
                 click("Enter word", exact = true)
                 eventually("accepted count $expectedCount") {
                     val state = BeeState.from(saved().state)
-                    state.acceptedOrder.orEmpty().size == expectedCount && (state.entry.isEmpty() || state.message.isNotEmpty())
+                    state.entry.isEmpty() && state.acceptedOrder.orEmpty().size == expectedCount &&
+                        (rejection == null || state.message.contains(rejection))
                 }
             }
-            val ten = BeeOpening.bestTen(board, board.commonWords)
-            val uncommon = (board.validWords - board.commonWords).first()
-            submit("ZZZZ", 0)
+            val bestCommon = BeeOpening.bestTen(board, board.commonWords)
+            val uncommon = (board.validWords - board.commonWords).sorted().first()
+            submit("AND", 0, "AND needs at least 4 letters")
+            val missingCenter = board.letters.first { it != board.center }.toString().repeat(4)
+            submit(missingCenter, 0, "$missingCenter needs the central \"${board.center}\"")
+            val outsideDictionary = (4..32).map { board.center.toString().repeat(it) }.first { it !in board.validWords }
+            submit(outsideDictionary, 0, "$outsideDictionary is not in my dictionary")
             submit(uncommon, 1)
-            assertEquals(0, AttemptPresentation.inspect(saved()).opening!!.words.size)
-            submit(ten.first(), 2)
-            submit(ten.first(), 2) // duplicate spends no additional opening slot
-            ten.drop(1).take(7).forEachIndexed { index, word -> submit(word, index + 3) }
-            assertEquals(listOf(uncommon) + ten.take(8), BeeState.from(saved().state).acceptedOrder)
+            assertEquals(listOf(uncommon), AttemptPresentation.inspect(saved()).opening!!.words)
+            submit(bestCommon.first(), 2)
+            submit(bestCommon.first(), 2, "already found")
+            bestCommon.drop(1).take(7).forEachIndexed { index, word -> submit(word, index + 3) }
+            val firstNine = listOf(uncommon) + bestCommon.take(8)
+            assertEquals(firstNine, BeeState.from(saved().state).acceptedOrder)
+            assertFalse(AttemptPresentation.inspect(saved()).opening!!.recorded)
             scenario.recreate()
-            eventually("restored eight-word opening") { has("Common opening 8/10") }
-            ten.drop(8).forEachIndexed { index, word -> submit(word, index + 10) }
+            eventually("restored nine-word opening") { has("Opening score", exact = true) && has("9/10 accepted") }
+            submit(bestCommon[8], 10)
             val recorded = requireNotNull(AttemptPresentation.inspect(saved()).opening)
-            assertTrue(recorded.recorded); assertEquals("100.00", recorded.percent.toPlainString())
-            val more = board.validWords.filter { it !in ten && it != uncommon }.sorted().take(2)
-            more.forEachIndexed { index, word -> submit(word, index + 12) }
+            val firstTen = firstNine + bestCommon[8]
+            val expectedPoints = firstTen.sumOf { BeeRules.points(board, it) }
+            val expectedBenchmark = bestCommon.sumOf { BeeRules.points(board, it) }
+            val expectedPercent = BigDecimal(expectedPoints * 100)
+                .divide(BigDecimal(expectedBenchmark), 2, RoundingMode.HALF_UP)
+            val displayedScore = "${expectedPercent.setScale(0, RoundingMode.HALF_UP).toPlainString()}%"
+            assertTrue(recorded.recorded)
+            assertEquals(firstTen, recorded.words)
+            assertEquals(expectedPoints, recorded.points)
+            assertEquals(expectedBenchmark, recorded.benchmark)
+            assertEquals(expectedPercent, recorded.percent)
+            fun hasLockedScore() = has("Opening score", exact = true) && has(displayedScore, exact = true) && has("Locked")
+            eventually("opening locked on tenth accepted word") {
+                if (hasLockedScore()) true else { scroll(backward = true); false }
+            }
+            val more = listOf(bestCommon.last()) + board.validWords.filter { it !in bestCommon && it != uncommon }.sorted().take(2)
+            more.forEachIndexed { index, word -> submit(word, index + 11) }
             val explored = saved()
             val after = requireNotNull(AttemptPresentation.inspect(explored).opening)
             assertEquals(recorded.words, after.words); assertEquals(recorded.percent, after.percent)
             assertTrue(after.allWordPoints > recorded.allWordPoints)
-            val order = listOf(uncommon) + ten + more
+            val order = firstTen + more
             assertEquals(order, BeeState.from(explored.state).acceptedOrder)
             scenario.recreate()
-            eventually("restored recorded opening") { has("Common opening: 100.00%") }
+            eventually("restored recorded opening") { hasLockedScore() }
             instrumentation.uiAutomation.takeScreenshot()?.let { screenshot ->
                 java.io.FileOutputStream(File(context.cacheDir, "bee-opening-recorded.png")).use {
                     assertTrue(screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
@@ -356,10 +477,10 @@ class OfflineIntegrationTest {
             }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             eventually("hub") { has("Another puzzle") }
-            click("Additional-play history")
-            eventually("recorded opening in history") { has("Common-word score: 100.00% · recorded") }
-            click("Common-word score: 100.00% · recorded", exact = true)
-            eventually("same opening reopened") { has("Common opening: 100.00%") }
+            click("Extra history")
+            eventually("recorded opening in history") { has("Common-word score: $displayedScore · recorded") }
+            click("Common-word score: $displayedScore · recorded", exact = true)
+            eventually("same opening reopened") { hasLockedScore() }
             assertEquals(explored.puzzle, saved().puzzle)
             assertEquals(order, BeeState.from(saved().state).acceptedOrder)
 
@@ -382,11 +503,11 @@ class OfflineIntegrationTest {
             eventually("returned to Bee hub") { has("Another puzzle") }
             click("Scores & trends", exact = true)
             click("Additional play", exact = true)
-            eventually("recorded common score in trends") { has("Common-word scores") && has("100%", exact = true) }
+            eventually("recorded common score in trends") { has("Common-word scores") && has(displayedScore, exact = true) }
         }
     }
 
-    @Test fun beeHintUnlocksAfterBothMilestonesAndReopensWithTheSameWord() {
+    @Test fun beeHintUnlocksAfterBothMilestonesAndKeepsItsRunWithAnUpdatedCount() {
         val disk = AtomicLibraryStore(File(context.filesDir, "play-library"))
         val engine = OfflinePuzzleGeneration { path -> context.assets.open(path).bufferedReader().use { it.readText() } }
         val now = Instant.now()
@@ -397,48 +518,67 @@ class OfflineIntegrationTest {
             (engine.generate(request) { false } as GenerationOutcome.Ready).puzzle
         }.first { record ->
             val board = BeePuzzle.from(record)
-            board.commonWords.size > 10 && (board.validWords - board.commonWords).size >= board.wordTarget
+            board.wordTarget > 10 && (board.validWords - board.commonWords).size >= board.wordTarget
         }.copy(title = "Bee hint test ${now.toEpochMilli()}")
         val board = BeePuzzle.from(record)
         val library = requireNotNull(disk.load().library)
         val attempt = AttemptRules.createSnapshot(library, BeeGame, PuzzleMode.EXTRA, record, now, zone)
-        val shortCommon = board.commonWords.sortedBy(String::length).take(10)
-        val goalOnly = ((board.validWords - board.commonWords).take(board.wordTarget) + shortCommon.take(9))
+        val uncommon = (board.validWords - board.commonWords).sorted().take(board.wordTarget)
+        val openingOnly = uncommon.dropLast(1)
             .fold(BeeState()) { state, word -> BeeRules.submit(board, state, word) }
-        val before = AttemptRules.update(attempt, goalOnly.toMap(), BeeGame, now)
+        val before = AttemptRules.update(attempt, openingOnly.toMap(), BeeGame, now)
+        val opening = requireNotNull(AttemptPresentation.inspect(before).opening)
+        assertTrue(opening.recorded)
+        assertFalse(opening.goalReached)
         disk.save(AttemptRules.upsert(library, before))
         fun saved() = disk.load().library!!.attempts.single { it.id == attempt.id }
-        fun showHintText(text: String) {
-            repeat(12) { step ->
-                instrumentation.waitForIdleSync()
-                if (android.os.Build.VERSION.SDK_INT >= 33) instrumentation.uiAutomation.clearCache()
-                if (has(text, exact = true)) return
-                scroll(backward = step >= 6)
-                SystemClock.sleep(300)
-            }
-            assertTrue("Hint text was not visible: $text", has(text, exact = true))
+        fun showHint(text: String) {
+            click("Show hint", exact = true)
+            eventually("hint popup with $text") { has("Hint", exact = true) && has(text, exact = true) }
         }
+        fun runHintText(run: String, count: Int): String {
+            val words = if (count == 1) "word" else "words"
+            return "_${run}_ is in $count unguessed $words."
+        }
+        fun hasLockedScore() = has("Opening score", exact = true) && has("${opening.wholePercent}%", exact = true) && has("Locked")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             eventually("home") { has("A little word time.") }
             click("Speling Bee")
-            click("Additional-play history")
+            click("Extra history")
             click(record.title, exact = true)
-            eventually("hint fixture opened at nine common words") { has("Common opening 9/10") }
-            showHintText("Hint unlocks after the opening score and word goal.")
-            assertNull(saved().state["hintWord"])
-            setWordField(shortCommon.last())
+            eventually("hint fixture opened with the opening recorded") { hasLockedScore() }
+            val lockedText = "Hint unlocks after the opening score and word goal."
+            eventually("Show hint visible") { has("Show hint", exact = true) }
+            assertFalse(has(lockedText, exact = true))
+            showHint(lockedText)
+            assertNull(saved().state["hintRun"])
+            click("OK", exact = true)
+            eventually("locked hint dismissed") { !has(lockedText, exact = true) }
+            setWordField(uncommon.last())
             click("Enter word", exact = true)
-            eventually("both milestones reached") { AttemptPresentation.inspect(saved()).opening?.recorded == true }
+            eventually("both milestones reached") {
+                AttemptPresentation.inspect(saved()).opening?.let { it.recorded && it.goalReached } == true
+            }
             val scored = saved()
-            val expected = requireNotNull(BeeRules.availableHint(board, BeeState.from(scored.state)))
-            click("Show hint", exact = true)
-            eventually("hint saved") { saved().state["hintWord"] == expected }
-            showHintText("Hint: $expected")
+            val scoredState = BeeState.from(scored.state)
+            val expected = requireNotNull(BeeRules.availableHint(board, scoredState))
+            val matching = (board.validWords - scoredState.found).filter { expected in it }
+            assertTrue(matching.isNotEmpty())
+            showHint(runHintText(expected, matching.size))
+            eventually("hint run saved") { saved().state["hintRun"] == expected }
             assertEquals(scored.result, saved().result)
             assertEquals(scored.completedAt, saved().completedAt)
+            click("OK", exact = true)
+            val nextWord = matching.first()
+            setWordField(nextWord)
+            click("Enter word", exact = true)
+            eventually("word matching hint saved") { nextWord in BeeState.from(saved().state).found }
             scenario.recreate()
-            eventually("hint fixture reopened") { has("Common opening:") }
-            showHintText("Hint: $expected")
+            eventually("hint fixture reopened") { hasLockedScore() }
+            val updatedText = runHintText(expected, matching.size - 1)
+            assertFalse(has(updatedText, exact = true))
+            showHint(updatedText)
+            assertEquals(expected, saved().state["hintRun"])
         }
     }
 
@@ -481,8 +621,8 @@ class OfflineIntegrationTest {
     private fun find(text: String, exact: Boolean = false): AccessibilityNodeInfo? {
         fun visit(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
             if (node == null) return null
-            val value = node.text?.toString().orEmpty()
-            if ((if (exact) value == text else value.contains(text)) && node.isVisibleToUser) return node
+            val values = listOf(node.text?.toString().orEmpty(), node.contentDescription?.toString().orEmpty())
+            if (values.any { if (exact) it == text else it.contains(text) } && node.isVisibleToUser) return node
             repeat(node.childCount) { index -> visit(node.getChild(index))?.let { return it } }
             return null
         }

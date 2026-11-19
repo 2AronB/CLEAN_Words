@@ -44,7 +44,7 @@ class BeeOpeningTest {
         assertEquals(BeeOpening.progress(board, state), BeeOpening.progress(restoredBoard, BeeState.from(attempt.state)))
     }
 
-    @Test fun rejectedAndDuplicateWordsNeverConsumeOpeningSlotsOrEraseDraft() {
+    @Test fun rejectedAndDuplicateWordsClearTheDraftWithoutConsumingOpeningSlots() {
         val board = board()
         var state = BeeRules.submit(board, BeeState(), " rate ")
         listOf("RATE", "rate", "RAT", "RATE!", "ZZZZ", "TREE", "AAAACCCC").forEach { attempted ->
@@ -52,7 +52,7 @@ class BeeOpeningTest {
             state = BeeRules.submit(board, state.copy(entry = attempted))
             assertEquals(listOf("RATE"), state.acceptedOrder)
             assertEquals(before.found, state.found)
-            assertEquals(attempted, state.entry)
+            assertEquals("", state.entry)
             assertEquals(1, BeeOpening.progress(board, state).words.size)
         }
         assertEquals(1, BeeOpening.progress(board, state).points)

@@ -1,6 +1,6 @@
 {
-  "version": "crossword-original-moderate-v2",
-  "provenance": "Original CLEAN Words AI-authored clue revision, 2026-11-05. Context clues and familiar fill. Human playtesting pending.",
+  "version": "crossword-original-open-v4",
+  "provenance": "Original CLEAN Words context clues and open layouts. Human playtesting pending.",
   "entries": [
     {
       "id": "act",
@@ -10639,6 +10639,816 @@
           "review": "ai-draft-needs-human-review"
         }
       ]
+    },
+    {
+      "id": "anchor",
+      "answer": "ANCHOR",
+      "sense": "anchor-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "anchor-m1",
+          "text": "What keeps a boat from wandering",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "anchor-m2",
+          "text": "A weight lowered before a boat stays put",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "basket",
+      "answer": "BASKET",
+      "sense": "basket-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "basket-m1",
+          "text": "What a picnic lunch might travel in",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "basket-m2",
+          "text": "A place for laundry before the wash",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "beacon",
+      "answer": "BEACON",
+      "sense": "beacon-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "beacon-m1",
+          "text": "A light that helps a traveler find the way",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "beacon-m2",
+          "text": "A signal that can guide ships past a headland",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "bridge",
+      "answer": "BRIDGE",
+      "sense": "bridge-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "bridge-m1",
+          "text": "What lets traffic cross a river without a ferry",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "bridge-m2",
+          "text": "A structure that takes you from one bank to the other",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "candle",
+      "answer": "CANDLE",
+      "sense": "candle-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "candle-m1",
+          "text": "Something to blow out before cutting the cake",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "candle-m2",
+          "text": "A light that gets shorter as it burns",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "castle",
+      "answer": "CASTLE",
+      "sense": "castle-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "castle-m1",
+          "text": "A home that may have its own moat",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "castle-m2",
+          "text": "The sort of place you might enter by drawbridge",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "coffee",
+      "answer": "COFFEE",
+      "sense": "coffee-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "coffee-m1",
+          "text": "What may be brewing before breakfast",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "coffee-m2",
+          "text": "A drink ordered by the cup or the pot",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "corner",
+      "answer": "CORNER",
+      "sense": "corner-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "corner-m1",
+          "text": "Where two walls come together",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "corner-m2",
+          "text": "A spot in a room often used for a floor lamp",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "forest",
+      "answer": "FOREST",
+      "sense": "forest-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "forest-m1",
+          "text": "A place to hike beneath a canopy",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "forest-m2",
+          "text": "A large stretch of wooded land",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "garden",
+      "answer": "GARDEN",
+      "sense": "garden-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "garden-m1",
+          "text": "A place to raise peas and pull weeds",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "garden-m2",
+          "text": "What a watering can tends to visit",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "kettle",
+      "answer": "KETTLE",
+      "sense": "kettle-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "kettle-m1",
+          "text": "Something that whistles before tea",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "kettle-m2",
+          "text": "A vessel taken off the stove when the water boils",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "ladder",
+      "answer": "LADDER",
+      "sense": "ladder-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "ladder-m1",
+          "text": "What helps you change a ceiling light",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "ladder-m2",
+          "text": "Something with rungs for reaching a high shelf",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "answer": "MARKET",
+      "sense": "market-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "market-m1",
+          "text": "A place to buy vegetables from stalls",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "market-m2",
+          "text": "Where several sellers might set up on a Saturday morning",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "orange",
+      "answer": "ORANGE",
+      "sense": "orange-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "orange-m1",
+          "text": "A fruit whose name is also a color",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "orange-m2",
+          "text": "A citrus fruit you can pull apart into segments",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "pencil",
+      "answer": "PENCIL",
+      "sense": "pencil-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "pencil-m1",
+          "text": "Something sharpened before sketching",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "pencil-m2",
+          "text": "A writing tool that often comes with an eraser",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "planet",
+      "answer": "PLANET",
+      "sense": "planet-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "planet-m1",
+          "text": "Earth is one of eight around the sun",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "planet-m2",
+          "text": "What a moon can orbit",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "rocket",
+      "answer": "ROCKET",
+      "sense": "rocket-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "rocket-m1",
+          "text": "Something launched from a pad",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "rocket-m2",
+          "text": "A vehicle that can carry a satellite into orbit",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "silver",
+      "answer": "SILVER",
+      "sense": "silver-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "silver-m1",
+          "text": "The metal associated with second place",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "silver-m2",
+          "text": "A precious metal that can tarnish",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "ticket",
+      "answer": "TICKET",
+      "sense": "ticket-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "ticket-m1",
+          "text": "What the usher may ask to see",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "ticket-m2",
+          "text": "Something you might buy before boarding a train",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "window",
+      "answer": "WINDOW",
+      "sense": "window-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "window-m1",
+          "text": "A source of daylight in a wall",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "window-m2",
+          "text": "Something you can open to let in a breeze",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "blanket",
+      "answer": "BLANKET",
+      "sense": "blanket-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "blanket-m1",
+          "text": "What might be pulled up on a cold night",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "blanket-m2",
+          "text": "A warm layer spread over a bed",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "compass",
+      "answer": "COMPASS",
+      "sense": "compass-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "compass-m1",
+          "text": "What helps a hiker find north",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "compass-m2",
+          "text": "An instrument whose needle indicates direction",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "dolphin",
+      "answer": "DOLPHIN",
+      "sense": "dolphin-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "dolphin-m1",
+          "text": "An ocean mammal known for clicking sounds",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "dolphin-m2",
+          "text": "A flippered mammal that may swim beside a boat",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "feather",
+      "answer": "FEATHER",
+      "sense": "feather-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "feather-m1",
+          "text": "What a bird might leave after taking flight",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "feather-m2",
+          "text": "A light part of a bird's coat",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "lantern",
+      "answer": "LANTERN",
+      "sense": "lantern-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "lantern-m1",
+          "text": "A light you can carry around a campsite",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "lantern-m2",
+          "text": "A lamp with a protective case and handle",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "library",
+      "answer": "LIBRARY",
+      "sense": "library-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "library-m1",
+          "text": "Where books can be borrowed with a card",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "library-m2",
+          "text": "A place where a novel may have a due date",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "octopus",
+      "answer": "OCTOPUS",
+      "sense": "octopus-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "octopus-m1",
+          "text": "An animal that can reach in eight directions",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "octopus-m2",
+          "text": "A sea creature with eight arms and no backbone",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "penguin",
+      "answer": "PENGUIN",
+      "sense": "penguin-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "penguin-m1",
+          "text": "A swimmer in a natural tuxedo",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "penguin-m2",
+          "text": "A flightless seabird with flippers",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "rainbow",
+      "answer": "RAINBOW",
+      "sense": "rainbow-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "rainbow-m1",
+          "text": "What can arc across the sky after a shower",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "rainbow-m2",
+          "text": "Bands of color seen when sunlight meets droplets",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
+    },
+    {
+      "id": "village",
+      "answer": "VILLAGE",
+      "sense": "village-sense-1",
+      "dialect": "general-American-English",
+      "familiarity": "AI-familiar-unrated",
+      "allowedness": "allowed",
+      "review": "ai-draft-needs-human-review",
+      "clues": [
+        {
+          "id": "village-m1",
+          "text": "A small community often centered on a main street",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        },
+        {
+          "id": "village-m2",
+          "text": "A settlement generally smaller than a town",
+          "style": "context",
+          "difficulty": "moderate-intent-unrated",
+          "source": "original-clean-words-2026-11-05",
+          "review": "ai-draft-needs-human-review"
+        }
+      ]
     }
   ],
   "templates": [
@@ -10739,100 +11549,88 @@
       "mask": "##...##........##.#.##.#."
     },
     {
-      "id": "7x7-1",
+      "id": "7x7-open-1",
       "width": 7,
       "height": 7,
-      "mask": "######.######.##........#.#....#.#....#.#####...."
+      "mask": "##.....######.........#####..#...#..#...#..#....."
     },
     {
-      "id": "7x7-2",
+      "id": "7x7-open-2",
       "width": 7,
       "height": 7,
-      "mask": "###.###....##.###.##..#........###....####...####"
+      "mask": "......###...#.#......######......#.##...#.##....."
     },
     {
-      "id": "7x7-3",
+      "id": "7x7-open-3",
       "width": 7,
       "height": 7,
-      "mask": "##.....######....###..#####..#..........##.#....#"
+      "mask": ".#......#.##.#.#.#....#.#....#......###.##......#"
     },
     {
-      "id": "7x7-4",
+      "id": "7x7-open-4",
       "width": 7,
       "height": 7,
-      "mask": "####.#..##.....#...#..#...#..#...##....#####.####"
+      "mask": "#....##...###.#....#....###....###..#####........"
     },
     {
-      "id": "7x7-5",
+      "id": "7x7-open-5",
       "width": 7,
       "height": 7,
-      "mask": "##.....######..#####..##.....#......#....#....###"
+      "mask": ".###....#.#....#......#.####........#.#####.....#"
     },
     {
-      "id": "7x7-6",
+      "id": "7x7-open-6",
       "width": 7,
       "height": 7,
-      "mask": "###....#####.#####...####........#.###...##....##"
+      "mask": ".#......#...#..#......####.#........####.#.####.#"
     },
     {
-      "id": "7x7-7",
+      "id": "7x7-open-7",
       "width": 7,
       "height": 7,
-      "mask": "######.######.#....#.####........#.#.....#.....##"
+      "mask": "###....#.##.#....#.#....#.#....###..#.###........"
     },
     {
-      "id": "7x7-8",
+      "id": "7x7-open-8",
       "width": 7,
       "height": 7,
-      "mask": "######.####...##.#...##.........#.###.....##.####"
+      "mask": ".....#..#####.........#####..#......##...#.#....."
     },
     {
-      "id": "7x7-9",
+      "id": "7x7-open-9",
       "width": 7,
       "height": 7,
-      "mask": "##...###.....##....###.######.....#...######....."
+      "mask": "......#.#.####.#.####.#.#....#......###........##"
     },
     {
-      "id": "7x7-10",
+      "id": "7x7-open-10",
       "width": 7,
       "height": 7,
-      "mask": ".....#.#.##...#.#....#.#...####...####.#.####.###"
+      "mask": "#.....#.###....#....#.#...##......#.######......#"
     },
     {
-      "id": "7x7-11",
+      "id": "7x7-open-11",
       "width": 7,
       "height": 7,
-      "mask": "##....#.....##.#........#####.######.######.....#"
+      "mask": "#.....#.....#.#......######........######.##....."
     },
     {
-      "id": "7x7-12",
+      "id": "7x7-open-12",
       "width": 7,
       "height": 7,
-      "mask": "#####.####.......##.#.#....#...####...####...####"
+      "mask": "......#.#.###..#........#.#....#...#.####.#.####."
     },
     {
-      "id": "7x7-13",
+      "id": "7x7-open-13",
       "width": 7,
       "height": 7,
-      "mask": "##..........###.....##.##...#####.######.###....#"
+      "mask": ".#......###....#.#....#.#.##.#......#.####......#"
     },
     {
-      "id": "7x7-14",
+      "id": "7x7-open-14",
       "width": 7,
       "height": 7,
-      "mask": "#####.######.###.........##.##...#.##...######..."
-    },
-    {
-      "id": "7x7-15",
-      "width": 7,
-      "height": 7,
-      "mask": ".....######...##...##...######....#.....####...##"
-    },
-    {
-      "id": "7x7-16",
-      "width": 7,
-      "height": 7,
-      "mask": ".....####.....#.....######.###....#....#####....."
+      "mask": "......#.##...#.#......#.####.#.###..#......#.###."
     }
   ]
 }

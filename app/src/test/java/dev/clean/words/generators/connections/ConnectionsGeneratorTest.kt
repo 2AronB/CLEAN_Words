@@ -15,6 +15,7 @@ import org.junit.Test
 class ConnectionsGeneratorTest {
     private val pilot get() = ConnectionsPilot.bank
     private fun profile(bank: ConnectionsBank) = ConnectionsProfile(bank.contentSha256)
+    private fun baselineProfile(bank: ConnectionsBank) = profile(bank).copy(selectionPolicy = ConnectionsGenerator.BASELINE_POLICY)
     private fun success(result: ConnectionsGenerationResult): ConnectionsGenerationResult.Success {
         assertTrue("Expected generated board, received $result", result is ConnectionsGenerationResult.Success)
         return result as ConnectionsGenerationResult.Success
@@ -101,9 +102,9 @@ class ConnectionsGeneratorTest {
         val source = oneBoardBank()
         assertEquals(emptyList<String>(), ConnectionsGenerator.validateSource(source))
         val generator = ConnectionsGenerator(source)
-        val only = success(generator.generate(0, profile(source)))
+        val only = success(generator.generate(0, baselineProfile(source)))
         assertIndependentBoard(source, only)
-        val excluded = generator.generate(1, profile(source), setOf(only.signature))
+        val excluded = generator.generate(1, baselineProfile(source), setOf(only.signature))
         assertTrue(excluded.toString(), excluded is ConnectionsGenerationResult.NoCandidate)
         assertEquals(ConnectionsFailure.RECENT_POOL_EXHAUSTED, (excluded as ConnectionsGenerationResult.NoCandidate).reason)
     }
@@ -115,7 +116,7 @@ class ConnectionsGeneratorTest {
         ))
         listOf(absent, full.copy(categories = full.categories.take(3))).forEach { source ->
             assertEquals(emptyList<String>(), ConnectionsGenerator.validateSource(source))
-            val result = ConnectionsGenerator(source).generate(0, profile(source))
+            val result = ConnectionsGenerator(source).generate(0, baselineProfile(source))
             assertTrue(result.toString(), result is ConnectionsGenerationResult.NoCandidate)
             assertEquals(ConnectionsFailure.IMPOSSIBLE_CONSTRAINTS, (result as ConnectionsGenerationResult.NoCandidate).reason)
         }
@@ -135,7 +136,7 @@ class ConnectionsGeneratorTest {
             relation("alternative-a", "FOOT HAND BASKET CUP"),
             relation("alternative-b", "ARM LEG BIN CRATE"),
         )) }
-        val result = ConnectionsGenerator(source).generate(0, profile(source))
+        val result = ConnectionsGenerator(source).generate(0, baselineProfile(source))
         assertTrue(result.toString(), result is ConnectionsGenerationResult.NoCandidate)
         val failure = result as ConnectionsGenerationResult.NoCandidate
         assertEquals(ConnectionsFailure.IMPOSSIBLE_CONSTRAINTS, failure.reason)
@@ -149,7 +150,7 @@ class ConnectionsGeneratorTest {
         })
         val fixedVisible = source.categories.flatMap { it.members }.map { it.tile }.toSet()
         assertEquals(4, source.decoyRelations.first().members.count { it.tile in fixedVisible })
-        val result = ConnectionsGenerator(source).generate(0, profile(source))
+        val result = ConnectionsGenerator(source).generate(0, baselineProfile(source))
         assertTrue(result.toString(), result is ConnectionsGenerationResult.NoCandidate)
         assertEquals(ConnectionsFailure.IMPOSSIBLE_CONSTRAINTS, (result as ConnectionsGenerationResult.NoCandidate).reason)
     }
@@ -173,7 +174,7 @@ class ConnectionsGeneratorTest {
         val mutableMembers = original.categories.first().members.toMutableList()
         val mutableCategories = original.categories.mapIndexed { i, r -> if (i == 0) r.copy(members = mutableMembers) else r }.toMutableList()
         val source = original.copy(categories = mutableCategories)
-        val pinned = profile(source)
+        val pinned = baselineProfile(source)
         val generator = ConnectionsGenerator(source)
         mutableMembers.clear()
         mutableCategories.clear()

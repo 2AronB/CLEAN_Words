@@ -84,7 +84,8 @@ class ConnectionsGenerator(bank: ConnectionsBank) {
 
     companion object {
         const val VERSION = "connections-decoy-composer-v1"
-        const val POLICY = "two-triples-java-random-dfs-v1"
+        internal const val BASELINE_POLICY = "two-triples-mixed-groups-v2"
+        const val POLICY = "two-triples-one-or-two-wordplay-v3"
 
         fun semanticSignature(puzzle: PuzzleRecord): String {
             val groups = (0..3).map { puzzle.data["group.$it.words"].orEmpty().split('|') }
@@ -127,7 +128,8 @@ class ConnectionsGenerator(bank: ConnectionsBank) {
         val run = Search(seed, profile, recentSignatures, cancelled)
         if (cancelled()) return ConnectionsGenerationResult.Cancelled(run.diagnostics())
         val bank = source ?: return ConnectionsGenerationResult.NoCandidate(ConnectionsFailure.INVALID_SOURCE, run.diagnostics())
-        if (profile.bankSha256 != bank.contentSha256 || profile.generatorVersion != VERSION || profile.selectionPolicy != POLICY ||
+        if (profile.bankSha256 != bank.contentSha256 || profile.generatorVersion != VERSION ||
+            profile.selectionPolicy !in setOf(POLICY, BASELINE_POLICY) ||
             profile.requiredDecoys != 2 || profile.maxSteps !in 1..2_000_000 || profile.maxCandidates !in 1..10_000)
             return ConnectionsGenerationResult.NoCandidate(ConnectionsFailure.INVALID_PROFILE, run.diagnostics())
         if (bank.categories.size < 4 || bank.decoyRelations.size < 2)
@@ -206,17 +208,21 @@ class ConnectionsGenerator(bank: ConnectionsBank) {
                                 reject("decoy-within-one-group"); return null
                             }
                             val fixed = assigned.keys.toList().sorted()
-                            val extra = bank.categories.filter { it.id !in fixed }
-                            fun addGroups(start: Int, ids: List<String>): ConnectionsGenerationResult.Success? {
+                            val extra = shuffled(bank.categories.filter { it.id !in fixed })
+                            val compounds = bank.categories.count { it.id in fixed && it.relationType == "compound" }
+                            fun addGroups(start: Int, ids: List<String>, compoundCount: Int): ConnectionsGenerationResult.Success? {
                                 tick()
+                                if (compoundCount > 2) return null
                                 if (ids.size == 4) return fill(bank, ids.sorted(), assigned, anchors.toSet(), forbidden.toSet(), listOf(first, second))
                                 for (i in start until extra.size) {
-                                    val found = addGroups(i + 1, ids + extra[i].id)
+                                    val relation = extra[i]
+                                    val found = addGroups(i + 1, ids + relation.id,
+                                        compoundCount + if (relation.relationType == "compound") 1 else 0)
                                     if (found != null) return found
                                 }
                                 return null
                             }
-                            return addGroups(0, fixed)
+                            return addGroups(0, fixed, compounds)
                         }
                         val tile = anchors[index]
                         for (category in shuffled(membership.getValue(tile))) {
@@ -246,6 +252,10 @@ class ConnectionsGenerator(bank: ConnectionsBank) {
             selectedDecoys: List<ConnectionsRelation>,
         ): ConnectionsGenerationResult.Success? {
             val groups = ids.map { id -> bank.categories.first { it.id == id } }
+            if (profile.selectionPolicy == POLICY && groups.count { it.wordplay } !in 1..2) {
+                reject("wordplay-mix")
+                return null
+            }
             val options = groups.map { category ->
                 val fixed = assigned[category.id].orEmpty()
                 val available = category.members.map { it.tile }.filter { it !in anchors && it !in forbidden }
@@ -309,7 +319,7 @@ class ConnectionsGenerator(bank: ConnectionsBank) {
             categories = groups.map { it.id }; decoys = evidence; tested = quartets.toList()
             val data = linkedMapOf(
                 "origin" to bank.provenance,
-                "generator" to VERSION, "selectionPolicy" to POLICY, "bankVersion" to bank.version,
+                "generator" to VERSION, "selectionPolicy" to profile.selectionPolicy, "bankVersion" to bank.version,
                 "bankSha256" to bank.contentSha256, "sourceSha256" to bank.sourceSha256,
                 "rulesVersion" to "connections-four-mistakes-v1", "requiredDecoys" to profile.requiredDecoys.toString(),
                 "signature" to signature, "reviewStatus" to "provisional-see-group-reviews",
@@ -319,6 +329,10 @@ class ConnectionsGenerator(bank: ConnectionsBank) {
                 data["group.$i.label"] = group.label
                 data["group.$i.words"] = words[i].joinToString("|")
                 data["group.$i.explanation"] = group.explanation + " " + words[i].joinToString("; ") { tile -> "$tile: ${group.members.first { it.tile == tile }.sense}" }
+                words[i].forEachIndexed { index, tile ->
+                    data["group.$i.sense.$index"] = group.members.first { it.tile == tile }.sense
+                }
+                data["group.$i.relationType"] = group.relationType
                 data["group.$i.categoryId"] = group.id
                 data["group.$i.revision"] = group.revision.toString()
                 data["group.$i.prerequisites"] = group.prerequisites
@@ -337,7 +351,7 @@ class ConnectionsGenerator(bank: ConnectionsBank) {
                 data["decoy.$i.revision"] = relation.revision.toString()
             }
             tick()
-            val id = "connections-generated-" + sha256(fields(listOf(VERSION, POLICY, bank.contentSha256, seed.toString(), signature)))
+            val id = "connections-generated-" + sha256(fields(listOf(VERSION, profile.selectionPolicy, bank.contentSha256, seed.toString(), signature)))
             return ConnectionsGenerationResult.Success(PuzzleRecord(id, 1, "Connektions", data.toMap()), signature, diagnostics())
         }
     }

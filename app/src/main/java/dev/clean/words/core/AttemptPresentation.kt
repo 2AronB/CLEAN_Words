@@ -18,9 +18,9 @@ data class AttemptProgress(
     val openingLabel: String? get() = opening?.let {
         val name = if (commonOpening) "Common-word score" else "Opening score"
         when {
-            it.recorded -> "$name: ${it.percent.toPlainString()}% · recorded"
+            it.recorded -> "$name: ${it.wholePercent}% · recorded"
             ended -> "Opening unfinished · ${it.words.size}/10"
-            else -> "$name: ${it.percent.toPlainString()}% · provisional (${it.words.size}/10)"
+            else -> "$name: ${it.wholePercent}% · provisional (${it.words.size}/10)"
         }
     }
     val goalLabel: String? get() = opening?.let {
@@ -32,7 +32,7 @@ data class AttemptProgress(
 object AttemptPresentation {
     fun inspect(attempt: Attempt): AttemptProgress {
         if (attempt.gameId != "bee" || (attempt.puzzle.revision < 3 &&
-                attempt.puzzle.data["scoringVersion"] !in setOf(BeeOpening.SCORING, BeeOpening.COMMON_SCORING) &&
+                BeeOpening.revision(attempt.puzzle.data["scoringVersion"]) == null &&
                 "ended" !in attempt.state)) return standard(attempt.result.status)
         return runCatching {
             val board = BeePuzzle.from(attempt.puzzle)

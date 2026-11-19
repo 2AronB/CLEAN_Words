@@ -1,5 +1,12 @@
 # Connections decoy-first generation
 
+2026-11-06. The mixed-groups policy shuffles the additional category choices and
+limits each new board to two compound categories. The bank has 24 intended
+categories and six decoy relations, including spelling patterns, cutting verbs,
+suffix compounds and a new STICK decoy. Solved and revealed tiles open the
+frozen word sense in a popup. New snapshots store word senses separately and
+older snapshots use their saved explanations.
+
 2026-10-26. Pure Kotlin composer and explicit shared adapter are implemented.
 Owner authorized slices 2–5 and integration. New daily/extra starts compose from
 the pinned original pilot; old starters and saved snapshots remain unchanged.
@@ -36,8 +43,12 @@ IMPOSSIBLE_CONSTRAINTS, RECENT_POOL_EXHAUSTED and BUDGET_EXHAUSTED. Only a compl
 modeled traversal can report impossible constraints/recent exhaustion. Runtime
 timing is measured by the qualification harness, never part of deterministic content.
 Check cancellation within selection and partition loops. Use stable sorted
-iteration and `java.util.Random`/Collections.shuffle under POLICY
-`two-triples-java-random-dfs-v1`; never wall clock or hash-set order.
+iteration and `java.util.Random`/Collections.shuffle. Seeds reproduce under the
+pinned bank and policy. New starts use `two-triples-one-or-two-wordplay-v3`.
+Each board includes one or two intended wordplay groups alongside at least two
+direct groups. The previous policy is available for controlled comparison and
+synthetic fixtures. The two-decoy and unique modeled partition requirements apply
+to both policies.
 
 Bounds: 256 intended categories, 128 decoy relations, 4–16 members per relation,
 64-character tiles and 1024-character metadata/senses. Larger sources are rejected.

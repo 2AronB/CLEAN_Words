@@ -1,4 +1,15 @@
-# Strand-ish S1 content
+# Stranded content
+
+## Generated 8×6 boards
+
+The new generator keeps the 20 original pilot themes and expands their word
+lists to cover 48 cells per board. The bank contains 201 distinct answer sets
+with seven or eight answers each. Each new puzzle freezes its dimensions,
+words, paths and version pins. Earlier 4-row boards still open with their own
+saved content. The generator checks the complete cover before offering a board.
+The same route, hint and scoring rules apply across both sizes.
+
+## S1 starters
 
 Ten original compact boards authored for CLEAN Words on 2026-10-25. No external
 dataset, NYT puzzle, licensed clue collection or dictionary was copied. Themes,
@@ -13,7 +24,11 @@ every cell. Each is a distinct word set/board. Boards are deliberately small
 (4x5 or 4x6) to validate input, path geometry, snapshots and completion. These are
 not claimed to be medium-plus, editorially unique or wife-approved puzzles.
 The broad forest/ocean/theme classifications are intentional straightforward
-fixtures. No licensed dictionary or accepted incidental-word hint system exists.
+fixtures. The shared bundled public-domain ENABLE list validates incidental words
+locally. Each distinct word of four or more letters earns length minus three hint
+points if it is not a theme answer. Each hint costs ten points. The first marks
+cells and the second shows the route for the same answer. The solver supplies a
+valid full cover, including when a found word uses an alternate route.
 
 Content validation verifies dimensions, spelling, adjacency, no reused cells,
 one edge-to-edge spanning answer and a complete non-overlapping partition.
