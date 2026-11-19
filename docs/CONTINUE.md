@@ -7,8 +7,13 @@ The owner approved turning the findings into a checklist: see
 [Pre-release checklist](TODO.md#pre-release-checklist--2026-11-19). The items are
 proposals and need owner approval before implementation. Unresolved: release
 channel, final game names (R-007), licence and the CC BY-SA question for derived
-word lists. Exact next action: owner picks the release channel and names, and
-commits the 79 uncommitted files. Older checkpoints below are unchanged.
+word lists. The earlier uncommitted work was committed and pushed to origin/main
+on 2026-11-19 (head 1ae84f2); the app shell and all six games are one commit
+because they did not compile separately. Local backup branch backup-pre-squash
+holds the pre-squash history; `gradle/gradle-daemon-jvm.properties` stays
+untracked. Final tree: 213 JVM tests and lint pass; Android tests not rerun.
+Exact next action: owner picks the release channel and names. Older checkpoints
+below are unchanged.
 
 # Shared design preferences captured — 2026-11-16
 
