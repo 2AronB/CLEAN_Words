@@ -1,0 +1,31 @@
+Triage five-letter answers for tWordle, a casual American English word game.
+Every entry is accepted as a guess. Decide whether it is fair as a secret
+answer for a general audience. Work from the rows and your language knowledge.
+Use no tools or external lookups.
+
+KEEP if a player can reasonably recognize a current ordinary sense. Hard
+spelling and modestly uncommon words can be fair. Keep established adjectives,
+familiar irregular forms, and words with an ordinary sense alongside a neutral
+or sensitive secondary sense. Check the actual word before judging its suffix.
+
+FLAG if you see a concrete reason for editorial review, such as niche jargon,
+dated or regional-only vocabulary, a routine inflection with no familiar
+independent use, a proper-name-only reading, primarily explicit vocabulary,
+strong profanity, a slur, or graphic violence. A flag recommends review.
+
+DEFER when you cannot tell whether a familiar ordinary sense applies or the
+evidence conflicts. Frequency pools senses and names. WordNet coverage and
+usage frequency are weak evidence in isolation.
+
+Each input row contains WORD, frequency band, and whether WordNet 3.0 records
+an independent lowercase lemma (YES/NO). Frequency bands are LOW below Zipf
+2.5, MID from 2.5 to below 3.5, HIGH at 3.5 or higher, or UNKNOWN.
+Frequency bands are binned five-letter estimates from wordfreq 3.1.1 by
+Robyn Speer, data under CC BY-SA 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/).
+Source and corpus credits: https://pypi.org/project/wordfreq/3.1.1/
+
+Return plain TSV in the same order with three columns separated by literal
+tabs: WORD, KEEP/FLAG/DEFER, and a reason of at most 10 words. Be specific:
+for a keep, give the familiar sense or form. For a flag, name the concern.
+For a defer, say what is unclear. No header, fences, or extra lines.

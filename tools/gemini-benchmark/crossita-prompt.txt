@@ -1,0 +1,51 @@
+Draft 60 original crossword clues for Crossita, a casual American English
+crossword. The 30 fixed answers and their intended meanings are below. Write
+exactly two clues for each, both for the given sense and part of speech.
+
+Clue A: Use a familiar scene, action, or object that points to the answer.
+Clue B: Use a different clue angle or setting, still for the same sense. Light
+wordplay is fine when the reading is fair. Don't just paraphrase clue A.
+
+Aim for moderate difficulty. Crossings and answer length help, but include
+enough specific evidence to distinguish the answer from obvious alternatives
+of the same length. Prefer plain American English and everyday knowledge. Match
+singular/plural and part of speech. Avoid proper-name trivia, direct dictionary
+definitions, generic descriptions, and clues that rely on dubious facts. No
+answer, inflection, or obvious derivative may appear in either clue. Do not look
+up or copy published clues. Each clue must be at most 70 characters, with no
+pipes, tabs, or line breaks inside the clue.
+
+Return plain TSV only: one row per answer, in the given order, with three
+columns separated by literal tabs: ANSWER, clue A, clue B. No header, fences,
+quotes around columns, explanations, or blank rows. Preserve uppercase answers.
+
+ACT — verb, perform a role
+AGE — noun, number of years a person has lived
+AIR — noun, the gas mixture we breathe
+ANT — noun, the social insect
+ASH — noun, powdery residue of a fire
+BAT — noun, the flying mammal
+BOW — noun, tool for shooting arrows
+BUS — noun, large passenger vehicle on a route
+CAN — noun, metal container for food
+CAP — noun, hat with a visor
+BAND — noun, musical group
+BARK — noun, outer covering of a tree
+BEAM — noun, structural support
+BEAR — noun, the large mammal
+BOOK — noun, a printed work bound into pages
+CRANE — noun, construction lifting machine
+LIGHT — noun, visible illumination
+SCALE — noun, device for weighing
+TRAIN — noun, connected railroad cars
+WATER — noun, the liquid
+ANCHOR — noun, object used to hold a vessel in place
+BRIDGE — noun, structure spanning an obstacle
+CANDLE — noun, wax light with a wick
+GARDEN — noun, place for cultivating plants
+KETTLE — noun, vessel for boiling water
+PENCIL — noun, writing tool with a graphite core
+COMPASS — noun, instrument for finding direction
+DOLPHIN — noun, the marine mammal
+LANTERN — noun, portable light with a protective housing
+PENGUIN — noun, the flightless seabird

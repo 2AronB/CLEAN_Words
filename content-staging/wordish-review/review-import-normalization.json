@@ -1,0 +1,19 @@
+{
+  "date": "2026-10-26",
+  "originalSha256": "e5938868eb895b778c785460ba65beb737b3ddea1113a304adaf07f1aadec7e1",
+  "original": "imports/e5938868eb895b778c785460ba65beb737b3ddea1113a304adaf07f1aadec7e1.tsv",
+  "normalized": "imports/e5938868eb895b778c785460ba65beb737b3ddea1113a304adaf07f1aadec7e1-normalized.tsv",
+  "changes": [
+    {
+      "word": "AVENS",
+      "originalDecision": "Difficult",
+      "importDecision": "Include"
+    },
+    {
+      "word": "BORAX",
+      "originalDecision": "Difficult",
+      "importDecision": "Include"
+    }
+  ],
+  "interpretation": "Difficult means Include with preserved editorial note; computed scores and tiers remain deterministic."
+}

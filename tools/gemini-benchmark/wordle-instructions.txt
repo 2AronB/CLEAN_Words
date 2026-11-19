@@ -1,0 +1,18 @@
+Predict which of two five-letter Wordle answers is harder for a fixed solver.
+For each pair choose A or B. Harder means more guesses on average across three
+independent games opened with CRANE, SLATE and TRACE. The solver gets ordinary
+Wordle feedback, including correct counting of repeated letters. After its
+opening guess, it tries only possible answers. It picks the guess that minimizes
+the expected size of the surviving answer set, assuming all remaining answers
+are equally likely, with alphabetical ties. A miss after six guesses counts as
+seven. You do not have its answer list. Make your best prediction from the
+spellings and the evidence below.
+
+Each row has ID, then A, then B. Each side gives WORD and how many possible
+answers differ at exactly one position. Look for likely early feedback,
+repeated letters, and groups of similar words that can survive together.
+Both words in a pair are valid answers.
+
+Return exactly 24 plain TSV rows, in input order, with two columns separated
+by a literal tab: ID, A or B. Keep the two-digit IDs. No header, Markdown
+fences, explanations, or extra lines.
