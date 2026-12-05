@@ -1,3 +1,16 @@
+# Privacy draft and credits review — 2026-12-05
+
+Documentation-only task. No application code was authorized, changed or
+verified. Added [PRIVACY.md](PRIVACY.md) (draft privacy statement, not
+approved or published; contact and date are placeholders) and
+[CREDITS-REVIEW.md](CREDITS-REVIEW.md) (credits screen checked against the
+bundled notices). Main gap found: AndroidX/Compose/Material 3 are credited
+but no Apache 2.0 licence text is bundled. Checks: source reading and a link
+check of the new docs; no build or device check. Unresolved: owner approval of
+the privacy text and of the suggested credits fixes; the licence and CC BY-SA
+question below still stands. Exact next action: owner reviews both documents
+and approves or rejects the credits fixes in CREDITS-REVIEW.md.
+
 # Pre-release review — 2026-11-19
 
 Documentation-only task. No application code was authorized or verified in this

@@ -26,6 +26,8 @@ this applies. R-007 and the open items under "Future packages" still apply.
 - [ ] **Licence and notices.** Add a LICENSE file. Get a legal read on whether
   wordfreq's CC BY-SA 4.0 reaches the derived tWordle and Bee lists. Human-check the
   credits screen text. Write a privacy statement ("offline, no data collected").
+  2026-12-05: drafts ready for owner review in [PRIVACY.md](PRIVACY.md) and
+  [CREDITS-REVIEW.md](CREDITS-REVIEW.md) (agent check, not a human or legal check).
 - [ ] **Human content review.** All banks are AI drafts tagged
   `ai-draft-needs-human-review`: Crossita clues, Connections categories, Stranded
   themes, Bee and tWordle lists. Review a sample for errors, ambiguity and fairness.
