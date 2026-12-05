@@ -1,3 +1,17 @@
+# Sensitive-word blocklist — 2026-12-05
+
+Code change (Token Burner mission, pre-release checklist item). New
+`core/SensitiveWords.kt` (sensitive-words-v1, AI-drafted, owner review pending)
+is applied only when new puzzles are generated: tWordle never picks a blocked
+answer (draws unchanged, so other seeds keep their answers) and new Bee boards
+never accept, require or reveal blocked words. Saved puzzles keep their frozen
+words, so old saves load unchanged. New `SensitiveWordsTest` scans ENABLE, the
+Bee index and the tWordle bank. Not verified by the agent: Gradle could not run
+in its sandbox; the burner runs `:app:testDebugUnitTest` before pushing. The Bee
+seed-0 pin changed 205 -> 204 accepted words (COON removed).
+Next action: owner skims the lists in `SensitiveWords.kt` and says what to add
+or unblock.
+
 # Privacy draft and credits review — 2026-12-05
 
 Documentation-only task. No application code was authorized, changed or

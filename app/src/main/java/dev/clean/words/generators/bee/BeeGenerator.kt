@@ -1,6 +1,7 @@
 package dev.clean.words.generators.bee
 
 import dev.clean.words.core.PuzzleRecord
+import dev.clean.words.core.SensitiveWords
 import dev.clean.words.games.bee.BeePuzzle
 import dev.clean.words.games.bee.BeeRules
 import dev.clean.words.games.bee.BeeOpening
@@ -177,7 +178,8 @@ class BeeGenerator(private val vocabulary: BeeVocabulary) {
                 if (subset and (1 shl (center - 'A')) != 0) {
                     for (word in vocabulary.byMask[subset].orEmpty()) {
                         if (isCancelled()) return BeeGenerationResult.Cancelled(inspected)
-                        accepted.add(word)
+                        // New boards never accept, require or reveal blocked words; saved boards keep their frozen lists.
+                        if (!SensitiveWords.isBlocked(word)) accepted.add(word)
                     }
                 }
                 subset = (subset - 1) and mask

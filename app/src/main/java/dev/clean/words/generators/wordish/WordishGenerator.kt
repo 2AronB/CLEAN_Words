@@ -1,6 +1,7 @@
 package dev.clean.words.generators.wordish
 
 import dev.clean.words.core.PuzzleRecord
+import dev.clean.words.core.SensitiveWords
 import dev.clean.words.games.wordish.WordishDictionary
 import dev.clean.words.games.wordish.WordishRules
 import java.security.MessageDigest
@@ -90,7 +91,9 @@ class WordishGenerator(private val source: WordishAnswerSource = bundledSource()
             previous = word
             if (answerSignature(word) in request.recentSignatures) { excluded++; continue }
             candidates++
-            if (random.nextInt(candidates) == 0) selected = word
+            // Blocked answers stay in the frozen bank (old saves and hashes unchanged) and still take their
+            // random draw, so every seed keeps its earlier answer unless that answer is blocked; they are never chosen.
+            if (random.nextInt(candidates) == 0 && !SensitiveWords.isBlocked(word)) selected = word
         }
         val diagnostics = WordishDiagnostics(source.words.size, inspected, excluded, candidates)
         val answer = selected ?: return WordishGenerationResult.Exhausted(diagnostics)

@@ -44,7 +44,8 @@ class BeeGeneratorTest {
     @Test fun deterministicSeedCanonicalIdentityAndThresholdSnapshot() {
         val pinned = success(generator.generate(BeeRequest(0)))
         assertEquals("bee:letters:ACGINOR:center:N", pinned.signature)
-        assertEquals(205, BeePuzzle.from(pinned.puzzle).validWords.size)
+        // 204 since sensitive-words-v1 removed COON from this board (205 before).
+        assertEquals(204, BeePuzzle.from(pinned.puzzle).validWords.size)
         assertEquals(21, BeePuzzle.from(pinned.puzzle).goalWords.size)
         val request = BeeRequest(Long.MIN_VALUE)
         assertEquals(generator.generate(request), generator.generate(request))

@@ -35,6 +35,10 @@ this applies. R-007 and the open items under "Future packages" still apply.
   GYPSY (spot check only). The Bee and guess lists are full ENABLE, so reveal
   screens can show slurs and profanity. Add a blocklist for answers and revealed
   words, then run a full scan.
+  2026-12-05: `core/SensitiveWords.kt` (sensitive-words-v1, AI draft) is applied
+  when new tWordle and Bee puzzles are generated; saved puzzles keep their frozen
+  words. tWordle seeds keep their earlier answer unless it is blocked. Unit-test
+  scans in `SensitiveWordsTest`. Owner review of the list is still needed.
 - [ ] **Real-device acceptance.** Run the open batches in MANUAL-ACCEPTANCE on
   phones: TalkBack, dark mode, large text, small screens, a tablet or foldable, an
   Android 8 or 9 device and an overnight run. Everything so far is emulator-only.
