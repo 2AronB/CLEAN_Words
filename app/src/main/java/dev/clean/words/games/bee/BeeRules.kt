@@ -21,6 +21,9 @@ data class BeePuzzle(
     val commonOpening: Boolean get() =
         scoringVersion == BeeOpening.COMMON_SCORING || scoringVersion == BeeOpening.LEGACY_COMMON_SCORING
     val commonWords: Set<String> by lazy { openingData["commonWords"].orEmpty().split(',').filter(String::isNotEmpty).toSet() }
+    /** Frozen tagged words: accepted, but never counted. Absent on older snapshots, which keep their rules. */
+    val uncountedWords: Set<String> by lazy { openingData[UNCOUNTED_KEY].orEmpty().split(',').filter(String::isNotEmpty).toSet() }
+    fun counts(word: String): Boolean = word !in uncountedWords
     val maximumGoalScore: Int get() = goalWords.sumOf { BeeRules.points(this, it) }
     val target: Int get() = ceil(maximumGoalScore * 0.7).toInt()
     val wordTarget: Int get() = ceil(goalWords.size * 0.7).toInt()
@@ -36,6 +39,8 @@ data class BeePuzzle(
     companion object {
         const val LEGACY_SCORING = "bee-goal70-bonus-v1"
         const val WORD_COUNT_SCORING = "bee-wordcount-v2"
+        const val UNCOUNTED_KEY = "uncountedWords"
+        const val SENSITIVE_POLICY_KEY = "sensitivePolicy"
         fun from(record: PuzzleRecord): BeePuzzle {
             val policy = record.data["scoringVersion"] ?: LEGACY_SCORING
             val openingRevision = BeeOpening.revision(policy)
@@ -152,11 +157,17 @@ data class BeeState(val found: Set<String> = emptySet(), val entry: String = "",
 }
 
 object BeeRules {
-    fun foundWords(puzzle: BeePuzzle, state: BeeState): Set<String> = state.found.intersect(puzzle.validWords)
+    /** Found words that count. Tagged (uncounted) words stay accepted but are left out. */
+    fun foundWords(puzzle: BeePuzzle, state: BeeState): Set<String> =
+        state.found.filterTo(mutableSetOf()) { it in puzzle.validWords && puzzle.counts(it) }
+
+    /** Accepted words that count towards totals, goals and hints. */
+    fun countedWords(puzzle: BeePuzzle): Set<String> =
+        if (puzzle.uncountedWords.isEmpty()) puzzle.validWords else puzzle.validWords - puzzle.uncountedWords
 
     fun lengthProgress(puzzle: BeePuzzle, state: BeeState): List<BeeLengthProgress> {
         val found = foundWords(puzzle, state)
-        return puzzle.validWords.groupBy(String::length).toSortedMap().map { (length, words) ->
+        return countedWords(puzzle).groupBy(String::length).toSortedMap().map { (length, words) ->
             BeeLengthProgress(length, words.count { it in found }, words.size)
         }
     }
@@ -189,13 +200,13 @@ object BeeRules {
         else state.copy(entry = "", message = "", ended = true)
 
     internal fun commonMilestonesMet(puzzle: BeePuzzle, state: BeeState): Boolean =
-        puzzle.commonOpening && state.found.size >= puzzle.wordTarget &&
+        puzzle.commonOpening && state.found.count(puzzle::counts) >= puzzle.wordTarget &&
             BeeOpening.openingWords(puzzle, state).size == BeeOpening.LENGTH
 
     fun availableHint(puzzle: BeePuzzle, state: BeeState): String? {
         if (state.ended || state.hintRun != null || !commonMilestonesMet(puzzle, state)) return null
         val frequencies = mutableMapOf<String, Int>()
-        for (word in puzzle.validWords) {
+        for (word in countedWords(puzzle)) {
             if (word in state.found) continue
             // A run appearing twice in one word still helps find just one word.
             for (run in word.windowed(3).toSet()) frequencies[run] = (frequencies[run] ?: 0) + 1
@@ -204,7 +215,7 @@ object BeeRules {
     }
 
     fun remainingWithRun(puzzle: BeePuzzle, state: BeeState, run: String): Int =
-        puzzle.validWords.count { it !in state.found && run in it }
+        countedWords(puzzle).count { it !in state.found && run in it }
 
     fun revealHint(puzzle: BeePuzzle, state: BeeState): BeeState {
         val run = availableHint(puzzle, state) ?: return state
@@ -229,6 +240,7 @@ object BeeRules {
         val next = state.copy(found = state.found + word, entry = "",
             acceptedOrder = if (puzzle.opening) state.acceptedOrder.orEmpty() + word else state.acceptedOrder,
             statePolicy = if (puzzle.opening) BeeOpening.STATE else state.statePolicy)
+        if (!puzzle.counts(word)) return next.copy(message = "$word is accepted but doesn't count.")
         if (puzzle.opening) {
             if (puzzle.commonOpening) {
                 return next.copy(message = (if (pangram(puzzle, word)) "Pangram! " else "") +
@@ -310,5 +322,12 @@ object BeeRules {
         puzzle.validWords.forEach { word -> if (wordError(puzzle, word) != null) add("Invalid accepted word: $word") }
         if (puzzle.target <= 0 || puzzle.target > puzzle.maximumGoalScore) add("Target must be attainable")
         if (puzzle.wordTarget <= 0 || puzzle.wordTarget > puzzle.validWords.size) add("Word-count target must be attainable")
+        val uncounted = puzzle.uncountedWords
+        if (uncounted.isNotEmpty()) {
+            if (puzzle.openingData[BeePuzzle.UNCOUNTED_KEY] != uncounted.sorted().joinToString(",")) add("Malformed frozen uncounted words")
+            if (!puzzle.validWords.containsAll(uncounted)) add("Uncounted words must be accepted words")
+            if (uncounted.any { it in puzzle.goalWords || it in puzzle.commonWords }) add("Uncounted words cannot be goal or common words")
+            if (puzzle.openingData[BeePuzzle.SENSITIVE_POLICY_KEY].isNullOrBlank()) add("Missing sensitive-word policy pin")
+        }
     }
 }

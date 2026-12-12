@@ -3,6 +3,7 @@ package dev.clean.words.games.strands
 import dev.clean.words.core.GameResult
 import dev.clean.words.core.PlayStatus
 import dev.clean.words.core.PuzzleRecord
+import dev.clean.words.core.SensitiveWords
 import java.util.Locale
 import kotlin.math.abs
 
@@ -166,6 +167,9 @@ object StrandsRules {
             if (word in state.bonusWords) return state.copy(message = "Already tried $word.")
             if (dictionary == null) return state.copy(message = "Bonus word list unavailable.")
             if (word !in dictionary) return state.copy(message = "$word isn't in the word list.")
+            // Accepted, but a tagged word never earns hint points. Saved bonus words keep their credit.
+            if (SensitiveWords.isTagged(word))
+                return state.copy(selected = emptyList(), message = "$word is accepted but doesn't earn hint points.")
             return state.copy(bonusWords = state.bonusWords + word, selected = emptyList(),
                 message = "$word · +${word.length - 3} hint points")
         }

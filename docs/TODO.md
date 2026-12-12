@@ -32,10 +32,9 @@ this applies. R-007 and the open items under "Future packages" still apply.
 - [ ] **Human content review.** All banks are AI drafts tagged
   `ai-draft-needs-human-review`: Crossita clues, Connections categories, Stranded
   themes, Bee and tWordle lists. Review a sample for errors, ambiguity and fairness.
-- [ ] **Sensitive-word scan.** The tWordle answers include WENCH, WELCH, WELSH and
-  GYPSY (spot check only). The Bee and guess lists are full ENABLE, so reveal
-  screens can show slurs and profanity. Add a blocklist for answers and revealed
-  words, then run a full scan.
+- [x] **Sensitive-word scan.** Done 2026-12-12 under the owner's tag-not-block
+  rule: see [SENSITIVE-WORDS](SENSITIVE-WORDS.md). Owner still to review the tag
+  list and the proposed short full-block list.
 - [ ] **Real-device acceptance.** Run the open batches in MANUAL-ACCEPTANCE on
   phones: TalkBack, dark mode, large text, small screens, a tablet or foldable, an
   Android 8 or 9 device and an overnight run. Everything so far is emulator-only.

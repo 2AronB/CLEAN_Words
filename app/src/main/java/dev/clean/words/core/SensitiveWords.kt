@@ -1,0 +1,51 @@
+package dev.clean.words.core
+
+/**
+ * Words with no innocent everyday meaning (slurs, profanity, vulgar sexual slang).
+ *
+ * Owner rule (2026-12-12): tagged words stay accepted and may show up, but they never
+ * count towards a puzzle's word totals or anything needed to finish. Words that also
+ * have an innocent meaning (COON, CHINK, COCK, CRAPS, BOOBY, WELSH, BITCH, DYKE, FAG,
+ * KAFFIR, GYPSY, QUEER, RETARD, ...) are normal words and are deliberately absent.
+ *
+ * Only ENABLE spellings are listed. Puzzles freeze the tagged words they contain, so a
+ * future list change affects new puzzles only. See docs/SENSITIVE-WORDS.md.
+ */
+object SensitiveWords {
+    const val VERSION = "never-innocent-tags-v1"
+
+    // TAGGED_START
+    val tagged: Set<String> = """
+        FUCK FUCKED FUCKER FUCKERS FUCKING FUCKS FUCKUP FUCKUPS MOTHERFUCKER MOTHERFUCKERS MOTHERFUCKING
+        SHIT SHITS SHITTED SHITTING SHITTY SHITTIER SHITTIEST SHITHEAD SHITHEADS
+        BULLSHIT BULLSHITS BULLSHITTED BULLSHITTING HORSESHIT HORSESHITS
+        CUNT CUNTS TWAT TWATS COCKSUCKER COCKSUCKERS ASSHOLE ASSHOLES ARSE ARSES
+        PISS PISSED PISSER PISSERS PISSES PISSING PISSANT PISSANTS
+        CRAP CRAPPED CRAPPER CRAPPERS CRAPPING CRAPPY CRAPPIER CRAPPIEST
+        TURD TURDS DILDO DILDOE DILDOES DILDOS JISM JISMS
+        PORN PORNS PORNO PORNOS PORNY PORNIER PORNIEST SCUMBAG SCUMBAGS
+        GODDAM GODDAMMED GODDAMMING GODDAMN GODDAMNED GODDAMNING GODDAMNS GODDAMS
+        WHORE WHORED WHORES WHORING WHOREDOM WHOREDOMS WHOREHOUSE WHOREHOUSES WHOREMASTER WHOREMASTERS
+        WHOREMONGER WHOREMONGERS WHORESON WHORESONS WHORISH
+        SLUT SLUTS SLUTTY SLUTTIER SLUTTIEST SLUTTISH SLUTTISHLY SLUTTISHNESS SLUTTISHNESSES
+        TITTIE TITTIES TITTY
+        NIGGER NIGGERS KIKE KIKES SPIC SPICS SPICK SPICKS SPIK SPIKS WETBACK WETBACKS GOOK GOOKS
+        KRAUT KRAUTS WOP WOPS DAGO DAGOES DAGOS HONKY HONKEY HONKEYS HONKIE HONKIES REDSKIN REDSKINS
+        SQUAW SQUAWS SPAZ SPAZZES COOLIE COOLIES DARKEY DARKEYS DARKIE DARKIES DARKY
+        PICKANINNY PICKANINNIES JIGABOO JIGABOOS SAMBO SAMBOS YID YIDS POOFTER POOFTERS
+        SHIKSA SHIKSAS SHIKSE SHIKSES GOLLIWOG GOLLIWOGG GOLLIWOGGS GOLLIWOGS GOLLYWOG WOG WOGS
+        GREASEBALL OFAY OFAYS WHITEY JEWED JEWING
+    """.trim().split(Regex("\\s+")).toSet()
+    // TAGGED_END
+
+    /**
+     * PROPOSAL ONLY, not enforced: the very worst slurs that the owner may choose to
+     * reject outright instead of accepting without credit. Awaiting owner review.
+     */
+    val proposedFullBlock: Set<String> = setOf(
+        "NIGGER", "NIGGERS", "KIKE", "KIKES", "SPIC", "SPICS", "SPICK", "SPICKS",
+        "WETBACK", "WETBACKS", "GOOK", "GOOKS", "JIGABOO", "JIGABOOS",
+    )
+
+    fun isTagged(word: String): Boolean = word in tagged
+}

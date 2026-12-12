@@ -55,9 +55,21 @@ use and clock or time-zone changes. Clue, category and theme fairness and puzzle
 difficulty also need player feedback. The open phone batches are in
 [MANUAL-ACCEPTANCE](MANUAL-ACCEPTANCE.md).
 
+## Sensitive words — 2026-12-12
+
+Implemented under the owner's 2026-12-12 rule (v1 mission approval): tagged
+never-innocent words stay accepted but do not count in new Bee boards or as
+Stranded bonus words. Old saves keep their rules. Unit tests written
+(`SensitiveWordsTest`) but not run locally in the mission sandbox; the Token
+Burner gate runs them. Not checked on a device. Details and the owner review
+items are in [SENSITIVE-WORDS](SENSITIVE-WORDS.md).
+
 ## Open owner decisions
 
 The owner chose a public Google Play listing on 2026-12-12.
+
+0. Review the sensitive-word tag list and approve or change the proposed short
+   full-block list in [SENSITIVE-WORDS](SENSITIVE-WORDS.md).
 
 1. Original names for the app and all six games (R-007).
 2. Approval of the [privacy draft](PRIVACY.md) and the suggested

@@ -1,6 +1,7 @@
 package dev.clean.words.generators.bee
 
 import dev.clean.words.core.PuzzleRecord
+import dev.clean.words.core.SensitiveWords
 import dev.clean.words.games.bee.BeePuzzle
 import dev.clean.words.games.bee.BeeRules
 import dev.clean.words.games.bee.BeeOpening
@@ -183,7 +184,9 @@ class BeeGenerator(private val vocabulary: BeeVocabulary) {
                 subset = (subset - 1) and mask
             }
             val familiar = accepted.intersect(vocabulary.familiarWords)
-            val common = commonWords?.let { accepted.intersect(it) }
+            // Tagged words stay accepted but are never goal, common or counted words.
+            val uncounted = accepted.filter(SensitiveWords::isTagged)
+            val common = commonWords?.let { accepted.intersect(it) - uncounted.toSet() }
             val pangrams = accepted.filter { beeMask(it) == mask }
             val board = BeePuzzle(letters, center, familiar, accepted, vocabulary.dictionaryVersion, BeePuzzle.WORD_COUNT_SCORING)
             val failed = buildList {
@@ -241,7 +244,9 @@ class BeeGenerator(private val vocabulary: BeeVocabulary) {
             val pins = data.filterKeys { it !in snapshot.data }
             val record = when {
                 common != null -> BeeOpening.freezeCommon(board, pins + mapOf("commonVersion" to BeeCommonWords.version,
-                    "commonSha256" to BeeCommonWords.sha256), common).snapshot(snapshot.id)
+                    "commonSha256" to BeeCommonWords.sha256) + (if (uncounted.isEmpty()) emptyMap() else mapOf(
+                    BeePuzzle.UNCOUNTED_KEY to uncounted.sorted().joinToString(","),
+                    BeePuzzle.SENSITIVE_POLICY_KEY to SensitiveWords.VERSION)), common).snapshot(snapshot.id)
                 quality != null -> BeeOpening.freeze(board, pins, quality).snapshot(snapshot.id)
                 else -> snapshot.copy(data = data)
             }

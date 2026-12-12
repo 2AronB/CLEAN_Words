@@ -40,7 +40,7 @@ object BeeOpening {
         val order = state.acceptedOrder.orEmpty()
         return if (board.scoringVersion == LEGACY_COMMON_SCORING)
             order.asSequence().filter { it in board.commonWords }.take(LENGTH).toList()
-        else order.take(LENGTH)
+        else order.asSequence().filter(board::counts).take(LENGTH).toList()
     }
 
     fun bestTen(board: BeePuzzle, words: Set<String> = board.validWords): List<String> =
@@ -136,6 +136,7 @@ object BeeOpening {
         val percent = BigDecimal(points).multiply(BigDecimal(100)).divide(BigDecimal(denominator), 2, RoundingMode.HALF_UP)
         // The best common words are a benchmark, which a strong opening can beat.
         return BeeOpeningProgress(opening, points, denominator, percent, opening.size == LENGTH,
-            order.size, board.openingData.getValue("wordTarget").toInt(), order.sumOf { BeeRules.points(board, it) })
+            order.count(board::counts), board.openingData.getValue("wordTarget").toInt(),
+            order.filter(board::counts).sumOf { BeeRules.points(board, it) })
     }
 }

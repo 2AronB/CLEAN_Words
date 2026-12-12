@@ -106,7 +106,8 @@ object BeeGame : GameModule {
                             Text("Only those words earn goal points. Other accepted words still add to your total.")
                         } else {
                             Text("This Bee has ${board.goalWords.size} familiar words. The goal is 70% of that list, rounded up: ${board.wordTarget} words.")
-                            Text("Every accepted word counts toward the goal.")
+                            Text(if (board.uncountedWords.isEmpty()) "Every accepted word counts toward the goal."
+                                else "Every accepted word counts toward the goal, except a few offensive words that are accepted without credit.")
                         }
                     }
                 },
@@ -208,7 +209,7 @@ object BeeGame : GameModule {
                         ),
                         onClick = {
                             focus.clearFocus()
-                            if (!hintLocked && input.current.hintRun == null && found.size < board.validWords.size)
+                            if (!hintLocked && input.current.hintRun == null && found.size < BeeRules.countedWords(board).size)
                                 edit { BeeRules.revealHint(board, it) }
                             showHint = true
                         }) { Text("Show hint") }
@@ -240,7 +241,7 @@ object BeeGame : GameModule {
 
 @Composable
 private fun EndedBee(board: BeePuzzle, state: BeeState, found: Set<String>, goalReached: Boolean, opening: BeeOpeningProgress?) {
-    val remaining = remember(board, found) { board.validWords - found }
+    val remaining = remember(board, found) { BeeRules.countedWords(board) - found }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.primaryContainer) {
