@@ -69,7 +69,8 @@ this applies. R-007 and the open items under "Future packages" still apply.
   Clear old APKs under `artifacts/` (about 6.5 GB, ignored).
 - [ ] Delete or move `emulator-error.log` and `emulator-output.log` at the root.
 - [ ] Add CI running unit tests and lint on push.
-- [ ] Condense CONTINUE.md to current state and next action.
+- [x] Condense CONTINUE.md to current state and next action (2026-12-12; old log
+  in Git history).
 
 ### Store and launch assets (not started)
 
