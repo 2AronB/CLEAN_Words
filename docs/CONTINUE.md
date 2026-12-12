@@ -7,9 +7,11 @@ decisions are in [DECISIONS](DECISIONS.md).
 
 ## Current scope
 
-No new application code is authorized or verified by this handoff. The latest
-work (2026-12-12) updated the draft [privacy statement](PRIVACY.md) with the
-public developer contact and planned GitHub Pages host. The
+No new application code is authorized or verified by this handoff. The owner
+approved the [MIT License](../LICENSE) for CLEAN Words' own app code and
+retained CC BY-SA 4.0 for the wordfreq-derived tWordle and Bee lists on
+2026-12-12. The draft [privacy statement](PRIVACY.md) includes the public
+developer contact and planned GitHub Pages host. The
 [credits review](CREDITS-REVIEW.md) remains open. Items in the
 [pre-release checklist](TODO.md#pre-release-checklist--2026-11-19) are proposals;
 each needs owner approval before it is implemented.
@@ -34,9 +36,9 @@ each needs owner approval before it is implemented.
 - Six games: tWordle, Speling Bee, Connektions, Stranded, Crossita and Word
   Steps. All generate daily and extra puzzles offline, with saves, history,
   calendar, scores, Settings (theme, Home layout, credits, reset) and Help.
-- Build: versionName 0.11.3-wordle-fit, versionCode 23. The privacy and handoff
-  edits are ready for the Token Burner gate. Local checks covered the contact,
-  planned host, documentation links and diff. Publication is still pending.
+- Build: versionName 0.11.3-wordle-fit, versionCode 23. Local checks covered the
+  MIT text, license scope, documentation links and diff. The Token Burner runs
+  the JVM gate for this documentation change. Publication is still pending.
 - Last verified: 213 JVM tests and lint pass (2026-11-19). Focused Android tests
   passed on the emulator for each recent change; the full Android suite was last
   run at Crossita X1 (2026-10-26).
@@ -58,9 +60,7 @@ difficulty also need player feedback. The open phone batches are in
 The owner chose a public Google Play listing on 2026-12-12.
 
 1. Original names for the app and all six games (R-007).
-2. Whether wordfreq's CC BY-SA 4.0 applies to the derived
-   tWordle and Bee lists.
-3. Approval of the [privacy draft](PRIVACY.md) and the suggested
+2. Approval of the [privacy draft](PRIVACY.md) and the suggested
    [credits fixes](CREDITS-REVIEW.md) (main gap: no Apache 2.0 licence text is
    bundled for AndroidX, Compose and Material 3).
 

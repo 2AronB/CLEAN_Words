@@ -1,9 +1,9 @@
 # Credits screen review against bundled notices
 
-Date: 2026-12-05. Docs only: no app text was changed. This is an agent's
-reading, not legal advice. The open legal question (whether wordfreq's
-CC BY-SA 4.0 reaches the derived tWordle and Bee lists) stays with the owner
-(docs/TODO.md, "Licence and notices").
+Date: 2026-12-05. This review covers the credits screen and bundled notices.
+
+2026-12-12 update. The app's own code uses the [MIT License](../LICENSE).
+The wordfreq-derived tWordle and Bee lists retain CC BY-SA 4.0.
 
 Screen checked: `CreditsScreen` in `app/src/main/java/dev/clean/words/MainActivity.kt`.
 Notices checked: `app/src/main/assets/credits/` (`WORDFREQ-NOTICE.md`,
@@ -74,5 +74,3 @@ Ordered by importance. None is implemented; each needs owner approval.
 - The full CC BY-SA 4.0 and WordNet texts were not compared word for word with
   the official versions.
 - No on-device view of the screen; text was read from source only.
-- The app's own licence (no LICENSE file yet) and whether it must be
-  compatible with CC BY-SA for the derived lists.

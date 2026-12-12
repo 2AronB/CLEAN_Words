@@ -23,9 +23,10 @@ this applies. R-007 and the open items under "Future packages" still apply.
   signing, shrinking or proguard rules; every APK so far is debug. Keep the keystore
   outside the repo, test shrinking against the content loaders, use a clean
   versionName such as 1.0.0.
-- [ ] **Licence and notices.** Add a LICENSE file. Get a legal read on whether
-  wordfreq's CC BY-SA 4.0 reaches the derived tWordle and Bee lists. Human-check the
-  credits screen text. Write a privacy statement ("offline, no data collected").
+- [ ] **Licence and notices.** Human-check the credits screen text and review the
+  draft privacy statement ("offline, no data collected").
+  2026-12-12: added the [MIT License](../LICENSE) for the app's own code. The
+  wordfreq-derived tWordle and Bee lists retain CC BY-SA 4.0.
   2026-12-05: drafts ready for owner review in [PRIVACY.md](PRIVACY.md) and
   [CREDITS-REVIEW.md](CREDITS-REVIEW.md) (agent check, not a human or legal check).
 - [ ] **Human content review.** All banks are AI drafts tagged

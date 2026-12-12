@@ -42,7 +42,13 @@ the result and reveals the remaining words. Scores & trends shows each game's
 recent results with daily and additional play in separate views. Personal history
 preserves the original boards and recorded scores. Recovery is local to the app.
 
-## Content and contributions
+## License and content
+
+CLEAN Words' own app code is licensed under the [MIT License](LICENSE).
+Third-party content retains its existing terms. The tWordle answer list and
+Speling Bee common-word list derived from wordfreq 3.1.1 remain under
+[CC BY-SA 4.0](app/src/main/assets/credits/CC-BY-SA-4.0.txt).
+See the bundled [wordfreq attribution](app/src/main/assets/credits/WORDFREQ-NOTICE.md).
 
 ENABLE is public domain, compiled by Alan Beale, M. Cooper and contributors.
 Exact file, source README and public-domain notice are bundled under
