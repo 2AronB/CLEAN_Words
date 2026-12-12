@@ -23,6 +23,9 @@ this applies. R-007 and the open items under "Future packages" still apply.
   signing, shrinking or proguard rules; every APK so far is debug. Keep the keystore
   outside the repo, test shrinking against the content loaders, use a clean
   versionName such as 1.0.0.
+  2026-12-12: release build type, R8 + resource shrinking, enum keep rules and
+  out-of-repo signing file added ([RELEASE](RELEASE.md)); not yet built or
+  emulator-tested. versionName stays 0.x until the production release.
 - [ ] **Licence and notices.** Human-check the credits screen text and review the
   draft privacy statement ("offline, no data collected").
   2026-12-12: added the [MIT License](../LICENSE) for the app's own code. The

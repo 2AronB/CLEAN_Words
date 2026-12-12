@@ -39,6 +39,10 @@ each needs owner approval before it is implemented.
 - Build: versionName 0.11.3-wordle-fit, versionCode 23. Local checks covered the
   MIT text, license scope, documentation links and diff. The Token Burner runs
   the JVM gate for this documentation change. Publication is still pending.
+- Release build (2026-12-12, v1 mission): `release` build type with R8 and
+  resource shrinking, enum keep rules for saves, and signing from a file outside
+  the repo; see [RELEASE](RELEASE.md). Configured only: `assembleRelease` has not
+  run yet and the shrunk APK is untested. No keystore exists yet.
 - Last verified: 213 JVM tests and lint pass (2026-11-19). Focused Android tests
   passed on the emulator for each recent change; the full Android suite was last
   run at Crossita X1 (2026-10-26).
@@ -66,8 +70,9 @@ The owner chose a public Google Play listing on 2026-12-12.
 
 ## Exact next action
 
-The Token Burner runs `:app:testDebugUnitTest` before landing the documentation
-edits. The owner can then review [PRIVACY.md](PRIVACY.md) and
+The Token Burner runs `:app:testDebugUnitTest` before landing the release build
+configuration. Next, run `:app:assembleRelease` and play each game once from the
+shrunk APK on an emulator ([RELEASE](RELEASE.md#still-to-check)). The owner can then review [PRIVACY.md](PRIVACY.md) and
 [CREDITS-REVIEW.md](CREDITS-REVIEW.md) and choose the release names. Once the
 privacy statement is final, publish it on `2AronB.github.io` and use the page
 URL for Google Play. On a phone, install the versionCode 23
