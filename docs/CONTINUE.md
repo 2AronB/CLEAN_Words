@@ -8,8 +8,9 @@ decisions are in [DECISIONS](DECISIONS.md).
 ## Current scope
 
 No new application code is authorized or verified by this handoff. The latest
-work (2026-12-05) was documentation only: a draft [privacy statement](PRIVACY.md)
-and a [credits review](CREDITS-REVIEW.md). Items in the
+work (2026-12-12) updated the draft [privacy statement](PRIVACY.md) with the
+public developer contact and planned GitHub Pages host. The
+[credits review](CREDITS-REVIEW.md) remains open. Items in the
 [pre-release checklist](TODO.md#pre-release-checklist--2026-11-19) are proposals;
 each needs owner approval before it is implemented.
 
@@ -33,8 +34,9 @@ each needs owner approval before it is implemented.
 - Six games: tWordle, Speling Bee, Connektions, Stranded, Crossita and Word
   Steps. All generate daily and extra puzzles offline, with saves, history,
   calendar, scores, Settings (theme, Home layout, credits, reset) and Help.
-- Build: versionName 0.11.3-wordle-fit, versionCode 23. All work is committed and
-  pushed (origin/main).
+- Build: versionName 0.11.3-wordle-fit, versionCode 23. The privacy and handoff
+  edits are ready for the Token Burner gate. Local checks covered the contact,
+  planned host, documentation links and diff. Publication is still pending.
 - Last verified: 213 JVM tests and lint pass (2026-11-19). Focused Android tests
   passed on the emulator for each recent change; the full Android suite was last
   run at Crossita X1 (2026-10-26).
@@ -53,18 +55,22 @@ difficulty also need player feedback. The open phone batches are in
 
 ## Open owner decisions
 
-1. Release channel: private APK, closed Play test or public listing.
-2. Original names for the app and all six games (R-007).
-3. App licence, and whether wordfreq's CC BY-SA 4.0 applies to the derived
+The owner chose a public Google Play listing on 2026-12-12.
+
+1. Original names for the app and all six games (R-007).
+2. Whether wordfreq's CC BY-SA 4.0 applies to the derived
    tWordle and Bee lists.
-4. Approval of the [privacy draft](PRIVACY.md) and the suggested
+3. Approval of the [privacy draft](PRIVACY.md) and the suggested
    [credits fixes](CREDITS-REVIEW.md) (main gap: no Apache 2.0 licence text is
    bundled for AndroidX, Compose and Material 3).
 
 ## Exact next action
 
-Owner: review [PRIVACY.md](PRIVACY.md) and [CREDITS-REVIEW.md](CREDITS-REVIEW.md),
-then choose the release channel and names. On a phone, install the versionCode 23
+The Token Burner runs `:app:testDebugUnitTest` before landing the documentation
+edits. The owner can then review [PRIVACY.md](PRIVACY.md) and
+[CREDITS-REVIEW.md](CREDITS-REVIEW.md) and choose the release names. Once the
+privacy statement is final, publish it on `2AronB.github.io` and use the page
+URL for Google Play. On a phone, install the versionCode 23
 APK in place without clearing data and run the
 [tWordle check](MANUAL-ACCEPTANCE.md#twordle-compact-phone-check--2026-11-15) and
 the other open batches.

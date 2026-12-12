@@ -2,8 +2,8 @@
 
 Status: draft written by an agent on 2026-12-05 for owner review. It is not
 approved or published. The app and game names are still the working names
-(R-007); replace them when the original names are chosen. The contact line
-and effective date are placeholders.
+(R-007); replace them when the original names are chosen. The effective date
+is a placeholder.
 
 Each statement below is tied to what the code showed on 2026-12-05 (see
 "Evidence" at the end). Re-check them before release if dependencies,
@@ -52,7 +52,8 @@ release notes.
 
 **Contact**
 
-_Owner to add a contact method (for example the project's GitHub issues page)._
+For privacy questions, email Clean and Clear Apps at
+[cleanandclearapps@gmail.com](mailto:cleanandclearapps@gmail.com).
 
 ---
 
@@ -75,5 +76,6 @@ by `android.permission.DUMP`, not a user permission). Check
 after the release build exists.
 
 For a Play listing, the Data safety form answers would be: no data collected,
-no data shared. A public URL for this text is needed for the store listing
-(owner step).
+no data shared. The owner will publish the finalized statement on the shared
+GitHub Pages site, `2AronB.github.io`, and use its public page URL in the
+store listing.
